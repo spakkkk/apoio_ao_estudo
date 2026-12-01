@@ -25,3 +25,58 @@ export function enhanceSupervisorSummary(){
  },()=>{state=null;status='Não foi possível ler o progresso do Ian. Consulta o acompanhamento.';schedule();});
  const off=onAuthStateChanged(auth,user=>{if(user?.uid===SUPERVISOR)return;stop?.();off();state=null;status='Sessão de acompanhamento terminada.';schedule();});
 }
+
+
+/* pa-supervisor-detail-v4 */
+(function () {
+  function fmtSec(sec) {
+    if (!Number.isFinite(sec)) return '—';
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return m > 0 ? m + 'm ' + String(s).padStart(2, '0') + 's' : s + 's';
+  }
+  function renderSupervisorExtras() {
+    if (!location.pathname.includes('acompanhamento')) return;
+    const api = window.IanCloud, data = window.PORTAL_DATA;
+    if (!api || !data) return;
+    const state = (typeof api.getState === 'function' ? api.getState() : null) || {};
+    let host = document.getElementById('pa-supervisor-detail-v4');
+    if (!host) {
+      host = document.createElement('section');
+      host.id = 'pa-supervisor-detail-v4';
+      host.className = 'panel';
+      host.style.marginTop = '1.25rem';
+      (document.getElementById('view') || document.body).appendChild(host);
+    }
+    const today = new Date();
+    const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    const checks = state.topicChecks || {};
+    const pending = [], done = [];
+    for (const s of data.subjects || []) {
+      for (const e of s.events || []) {
+        const key = s.id + '/' + e.id;
+        const evUtc = /^\d{4}-\d{2}-\d{2}$/.test(e.date || '') ? Date.parse(e.date + 'T00:00:00Z') : NaN;
+        const autoDone = Number.isFinite(evUtc) && (todayUtc - evUtc) >= 2 * 86400000;
+        const isDone = checks['assessment:' + key] === true || autoDone;
+        const bucket = e.progressKey ? (state[e.progressKey] || {}) : state;
+        const item = { subject: s.name, event: e, isDone, read: bucket.read || [], history: bucket.history || [], activityLog: bucket.activityLog || [] };
+        (isDone ? done : pending).push(item);
+      }
+    }
+    const renderGroup = (title, list) => {
+      if (!list.length) return '<h3>' + title + '</h3><p class="muted">Sem matérias neste grupo.</p>';
+      return '<h3>' + title + '</h3>' + list.map(it => {
+        const readList = it.read.length ? it.read.join(', ') : 'Nenhuma secção marcada ainda';
+        const attempts = it.history.length
+          ? '<ul>' + it.history.slice().reverse().map(h => '<li><strong>' + (h.title || h.quizId) + '</strong> · ' + (h.date ? new Date(h.date).toLocaleString('pt-PT') : '') + ' · <strong>' + h.score + '/' + h.total + '</strong> · Tempo: ' + fmtSec(h.durationSec) + '</li>').join('') + '</ul>'
+          : '<p class="muted">Sem tentativas registadas.</p>';
+        const acts = it.activityLog.length
+          ? '<ul>' + it.activityLog.slice(0, 10).map(a => '<li>' + new Date(a.at).toLocaleString('pt-PT') + ' · ' + a.action + '</li>').join('') + '</ul>'
+          : '';
+        return '<div style="border:1px solid #d9e1ee;border-radius:10px;padding:12px;margin:10px 0;"><h4>' + it.subject + ' — ' + it.event.title + ' (' + it.event.date + ')</h4><p><strong>Secções marcadas como concluídas (' + it.read.length + '):</strong> ' + readList + '</p><p><strong>Todas as tentativas de quizzes:</strong></p>' + attempts + (acts ? '<p><strong>Atividade real de estudo:</strong></p>' + acts : '') + '</div>';
+      }).join('');
+    };
+    host.innerHTML = '<h2>Detalhe completo do estudo (Conta do Pai)</h2>' + renderGroup('Matérias pendentes', pending) + renderGroup('Matérias concluídas', done);
+  }
+  window.addEventListener('ian-study-ready', renderSupervisorExtras);
+  setTimeout(renderSupervisorExtras, 1200);
+})();

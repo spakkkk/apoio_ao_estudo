@@ -3,10 +3,10 @@
   const PASS_RATIO = 0.8;
   const DATA = window.PORTUGUES_DATA || { lessons: [], quizzes: [] };
   const PORTAL = window.PORTAL_DATA || { subjects: [] };
+  const lessons = DATA.lessons || [];
   const quizzes = DATA.quizzes || [];
   const R = document.body.dataset.root || '../../../';
 
-  // Render official portal shell (sidebar + topbar + footer)
   const navSubjects = (PORTAL.subjects || []).map(s =>
     `<a class="${s.id === 'portugues' ? 'active' : ''}" href="${R}disciplinas/${s.id}/index.html"><span style="width:8px;height:8px;border-radius:50%;background:${s.color}"></span>${s.name}</a>`
   ).join('');
@@ -51,9 +51,10 @@
     };
   }
 
-  let cloudState = { read: [], history: [], passed: {}, shownFinal: false };
+  let cloudState = { read: [], history: [], passed: {}, activityLog: [], shownFinal: false };
   let activeTab = 'materia';
   let currentQuiz = null;
+  let quizStartTime = 0;
   let qIndex = 0;
   let score = 0;
   let answered = false;
@@ -76,6 +77,20 @@
   });
 
   function getCloudApi() { return window.IanCloud || null; }
+  function fmtDuration(sec) {
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return m > 0 ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
+  }
+
+  function pushActivity(actionText) {
+    cloudState.activityLog = cloudState.activityLog || [];
+    cloudState.activityLog.unshift({
+      at: new Date().toISOString(),
+      subject: 'Português',
+      action: actionText
+    });
+    if (cloudState.activityLog.length > 100) cloudState.activityLog.length = 100;
+  }
 
   function loadFromFirebase() {
     const api = getCloudApi();
@@ -89,6 +104,7 @@
       read: Array.isArray(saved.read) ? saved.read : [],
       history: Array.isArray(saved.history) ? saved.history : [],
       passed: saved.passed && typeof saved.passed === 'object' ? saved.passed : {},
+      activityLog: Array.isArray(saved.activityLog) ? saved.activityLog : [],
       shownFinal: !!saved.shownFinal
     };
     if (syncStatus) syncStatus.textContent = 'Progresso sincronizado com o Firebase (sem gravação local).';
@@ -103,6 +119,9 @@
     }
     const rootState = (typeof api.getState === 'function' ? api.getState() : {}) || {};
     rootState[PROGRESS_KEY] = cloudState;
+    if (cloudState.activityLog?.length) {
+      rootState.lastStudyActivity = cloudState.activityLog[0];
+    }
     if (typeof api.queue === 'function') api.queue(rootState);
     else if (typeof api.save === 'function') api.save(rootState);
     if (syncStatus) syncStatus.textContent = 'Progresso guardado no Firebase.';
@@ -123,8 +142,15 @@
   document.querySelectorAll('[data-lesson-read]').forEach(cb => {
     cb.addEventListener('change', () => {
       const id = cb.dataset.lessonRead;
+      const lessonObj = lessons.find(l => l.id === id);
       const set = new Set(cloudState.read);
-      if (cb.checked) set.add(id); else set.delete(id);
+      if (cb.checked) {
+        set.add(id);
+        pushActivity(`Marcou secção como concluída: ${lessonObj ? lessonObj.title : id}`);
+      } else {
+        set.delete(id);
+        pushActivity(`Desmarcou secção: ${lessonObj ? lessonObj.title : id}`);
+      }
       cloudState.read = [...set];
       saveToFirebase();
       renderDashboard();
@@ -176,6 +202,9 @@
     currentQuiz = quizzes.find(q => q.id === qid);
     if (!currentQuiz) return;
     qIndex = 0; score = 0; answered = false;
+    quizStartTime = Date.now();
+    pushActivity(`Iniciou ${currentQuiz.title}`);
+    saveToFirebase();
     mainEl.classList.add('hidden');
     quizEl.classList.remove('hidden');
     renderQuestion();
@@ -238,15 +267,24 @@
     const total = currentQuiz.questions.length;
     const ratio = score / total;
     const passed = ratio >= PASS_RATIO;
+    const durationSec = Math.max(1, Math.round((Date.now() - quizStartTime) / 1000));
     const prev = cloudState.passed[currentQuiz.id] || { best: 0, passed: false };
     cloudState.passed[currentQuiz.id] = { best: Math.max(prev.best, score), passed: prev.passed || passed };
-    cloudState.history.push({ quizId: currentQuiz.id, score, total, date: new Date().toISOString() });
+    cloudState.history.push({
+      quizId: currentQuiz.id,
+      title: currentQuiz.title,
+      score,
+      total,
+      durationSec,
+      date: new Date().toISOString()
+    });
+    pushActivity(`Concluiu ${currentQuiz.title}: ${score}/${total} (${Math.round(ratio * 100)}%) em ${fmtDuration(durationSec)}`);
     saveToFirebase();
 
     const allDone = countPassed() === quizzes.length;
     quizEl.innerHTML = `
       <h2 style="margin-top:0;">${currentQuiz.title}</h2>
-      <p style="font-size:1.15rem;font-weight:700;">Resultado: ${score} / ${total} (${Math.round(ratio * 100)}%)</p>
+      <p style="font-size:1.15rem;font-weight:700;">Resultado: ${score} / ${total} (${Math.round(ratio * 100)}%) · Tempo: ${fmtDuration(durationSec)}</p>
       <p>${passed ? 'Excelente trabalho! Quiz concluído com sucesso.' : 'Precisas de pelo menos 80% (4 em 5) para concluir este quiz com sucesso. Tenta novamente!'}</p>
       <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem;">
         <button class="btn primary" id="retry-btn">Repetir este quiz</button>
