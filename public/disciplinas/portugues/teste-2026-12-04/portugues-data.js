@@ -2,27 +2,52 @@ window.PORTUGUES_DATA = {
   "lessons": [
     {
       "id": "pt26-01",
-      "title": "1 · Cantigas de Escárnio e Maldizer",
+      "title": "1 · Cantigas de Escárnio e Maldizer: A lógica da sátira",
       "tag": "Educação Literária"
     },
     {
       "id": "pt26-02",
-      "title": "2 · Fernão Lopes — Crónica de D. João I (Cap. XI)",
+      "title": "2 · Os 3 alvos da sátira e a fórmula de resposta no teste",
       "tag": "Educação Literária"
     },
     {
       "id": "pt26-03",
-      "title": "3 · Funções Sintáticas (GV, GN e GAdj)",
-      "tag": "Gramática"
+      "title": "3 · Fernão Lopes (Cap. XI): Contexto, falso alarme e Álvaro Pais",
+      "tag": "Educação Literária"
     },
     {
       "id": "pt26-04",
-      "title": "4 · Orações Coordenadas e Subordinadas",
-      "tag": "Gramática"
+      "title": "4 · Fernão Lopes (Cap. XI): Cerco, Mestre à janela, estilo e glossário",
+      "tag": "Educação Literária"
     },
     {
       "id": "pt26-05",
-      "title": "5 · Processos Fonológicos e Etimologia",
+      "title": "5 · Funções Sintáticas I: CD, CI, CObl e Agente da Passiva",
+      "tag": "Gramática"
+    },
+    {
+      "id": "pt26-06",
+      "title": "6 · Funções Sintáticas II: Predicativos, Modificadores, GN e GAdj",
+      "tag": "Gramática"
+    },
+    {
+      "id": "pt26-07",
+      "title": "7 · Orações Coordenadas e Subordinadas Adverbiais",
+      "tag": "Gramática"
+    },
+    {
+      "id": "pt26-08",
+      "title": "8 · Orações Subordinadas Substantivas e Adjetivas",
+      "tag": "Gramática"
+    },
+    {
+      "id": "pt26-09",
+      "title": "9 · Processos Fonológicos: Inserção, Supressão e Alteração",
+      "tag": "Gramática"
+    },
+    {
+      "id": "pt26-10",
+      "title": "10 · Etimologia (Convergentes/Divergentes) + Estratégia de Teste",
       "tag": "Gramática"
     }
   ],

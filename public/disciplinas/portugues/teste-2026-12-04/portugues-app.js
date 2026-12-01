@@ -182,7 +182,7 @@
     const passedCount = countPassed();
     const readCount = cloudState.read.length;
     const pct = quizzes.length ? Math.round((passedCount / quizzes.length) * 100) : 0;
-    progText.textContent = `Secções revistas: ${readCount}/5 · Quizzes concluídos com sucesso: ${passedCount}/${quizzes.length} (mínimo 80% em cada quiz)`;
+    progText.textContent = `Secções revistas: ${readCount}/${lessons.length} · Quizzes concluídos com sucesso: ${passedCount}/${quizzes.length} (mínimo 80% em cada quiz)`;
     progBar.style.width = pct + '%';
 
     document.querySelectorAll('[data-lesson-read]').forEach(cb => {

@@ -5,12 +5,19 @@
 .pt-progress-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
 .pt-bar-wrap { background: #e2e8f0; border-radius: 999px; height: 10px; overflow: hidden; margin-top: .45rem; }
 .pt-bar { background: #2d5ddc; height: 100%; width: 0%; transition: width .3s ease; }
-.pt-lesson { background: #fff; border: 1px solid #d9e1ee; border-radius: 14px; padding: 1.1rem 1.25rem; margin-bottom: .9rem; }
-.pt-lesson summary { font-size: 1.08rem; font-weight: 700; cursor: pointer; color: #151313; }
-.pt-lesson-body { margin-top: .85rem; }
-.pt-callout { background: #eff4ff; border-left: 4px solid #2d5ddc; padding: .8rem 1rem; border-radius: 6px; margin: .75rem 0; font-size: .94rem; }
-.pt-warn { background: #fef2f2; border-left: 4px solid #b91c1c; padding: .8rem 1rem; border-radius: 6px; margin: .75rem 0; font-size: .94rem; }
-.pt-check { display: flex; align-items: center; gap: .6rem; margin-top: 1rem; padding: .7rem .9rem; background: #ecfdf5; border-radius: 8px; font-weight: 600; color: #15803d; cursor: pointer; }
+.pt-lesson { background: #fff; border: 1px solid #d9e1ee; border-radius: 14px; padding: 1.15rem 1.3rem; margin-bottom: 1rem; }
+.pt-lesson summary { font-size: 1.08rem; font-weight: 700; cursor: pointer; color: #151313; line-height: 1.4; }
+.pt-lesson-body { margin-top: .95rem; font-size: .95rem; line-height: 1.6; }
+.pt-lesson-body h4 { margin: 1rem 0 .4rem; color: #244fbd; font-size: .98rem; }
+.pt-table-wrap { overflow-x: auto; margin: .75rem 0; }
+.pt-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.pt-table th, .pt-table td { border: 1px solid #d7dfed; padding: .55rem .65rem; text-align: left; vertical-align: top; }
+.pt-table th { background: #2d5ddc; color: #fff; }
+.pt-table tr:nth-child(even) td { background: #f8fafc; }
+.pt-callout { background: #eff4ff; border-left: 4px solid #2d5ddc; padding: .85rem 1rem; border-radius: 6px; margin: .8rem 0; }
+.pt-warn { background: #fef2f2; border-left: 4px solid #b91c1c; padding: .85rem 1rem; border-radius: 6px; margin: .8rem 0; }
+.pt-tip { background: #fffbeb; border-left: 4px solid #d97706; padding: .85rem 1rem; border-radius: 6px; margin: .8rem 0; }
+.pt-check { display: flex; align-items: center; gap: .6rem; margin-top: 1.1rem; padding: .75rem .95rem; background: #ecfdf5; border-radius: 8px; font-weight: 600; color: #15803d; cursor: pointer; }
 .pt-check input { width: 18px; height: 18px; }
 .pt-quiz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
 .pt-quiz-card { background: #fff; border: 1px solid #d9e1ee; border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between; gap: .75rem; }
