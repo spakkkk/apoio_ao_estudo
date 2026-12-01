@@ -24,7 +24,7 @@ export function enhanceDashboard(api){
  function render(){
   const motto=document.querySelector(".sidefoot p");if(motto&&!motto.querySelector(".pa-motto")){motto.replaceChildren(document.createTextNode("Compreender. Praticar."),create("br"),create("strong","pa-motto","PONTAPÉ NA PORTA!!"));}
   if(document.body.dataset.page!=="home")return;
-  const view=document.getElementById("view"),data=window.PORTAL_DATA;if(!view||!data||typeof api.getTopicChecks!=="function")return;
+  const view=document.getElementById("view"),data=window.PORTAL_DATA;if(!view||!data)return;
   const state=(typeof api.getState==="function"?api.getState():null)||{};
   const today=todayISO(),model=dashboardModel(data,state,today);
   for(const panel of view.querySelectorAll(".right-col .panel"))if(panel.querySelector("h3")?.textContent.trim()==="Pequenos passos")panel.remove();
