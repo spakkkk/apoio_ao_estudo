@@ -3,50 +3,137 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Português — Teste de 4 de dezembro · Apoio ao Estudo</title>
+  <title>Português · Teste 4 de dezembro · Apoio ao Estudo</title>
+  <link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../assets/style.css">
+  <link rel="stylesheet" href="../../../assets/rebrand.css">
+  <link rel="stylesheet" href="../../../assets/portal-fixes.css">
   <link rel="stylesheet" href="portugues-portal.css">
   <script src="../../../data/content.js" defer></script>
   <script src="portugues-data.js" defer></script>
-  <script src="../../../assets/app.js" defer></script>
   <script src="portugues-app.js" defer></script>
 </head>
 <body data-page="portugues" data-root="../../../" data-subject="portugues">
-  <header>
-    <div class="container">
-      <h1>Português (10.º Ano) — Preparação para o Teste</h1>
-      <p>Sexta-feira, 4 de dezembro · 09:15–10:05 · Matéria de estudo + 20 quizzes interativos</p>
-      <div class="top-actions">
-        <a class="btn btn-light" href="Portugues_Guia_Teste_04-12-2026.pdf" target="_blank" rel="noopener">Abrir Guia de Estudo (PDF)</a>
-        <a class="btn btn-light" href="../index.html">← Voltar a Português</a>
-        <a class="btn btn-light" href="../../../index.html">Início</a>
+  <div id="app"></div>
+  <div id="pt-content-source" class="hidden">
+    <section class="page-intro">
+      <span class="eyebrow">Português · 10.º ano · Teste de 4 de dezembro (09:15–10:05 · 50 min)</span>
+      <h1>Cantigas satíricas, Fernão Lopes e Gramática</h1>
+      <p>Estuda com calma cada bloco usando os algoritmos de raciocínio, marca o visto quando dominares o tema e testa-te nos 20 quizzes interativos.</p>
+      <div class="actions">
+        <a class="btn primary" href="Portugues_Guia_Teste_04-12-2026.pdf" download>Descarregar Guia Visual (PDF)</a>
+        <a class="btn" href="../index.html">← Voltar a Português</a>
       </div>
-    </div>
-  </header>
-  <main class="container">
-    <p id="firebase-sync-status" style="font-size:.88rem;color:#475569;margin-top:0;">A sincronizar com o Firebase…</p>
-    <section id="main-dashboard">
-      <div class="progress-box">
-        <strong id="progress-text">Progresso global: 0 de 20 quizzes concluídos</strong>
-        <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar"></div></div>
-      </div>
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="materia">Matéria de Estudo</button>
-        <button class="tab-btn" data-tab="gramatica">Quizzes de Gramática (10)</button>
-        <button class="tab-btn" data-tab="literatura">Quizzes de Educação Literária (10)</button>
-      </div>
-      <div id="tab-materia">
-        <div class="study-grid">
-          <article class="study-card"><span class="tag">Educação Literária 1</span><h3>Cantigas de Escárnio e Maldizer</h3><p><strong>Escárnio:</strong> crítica indireta com duplo sentido (<em>equívoco</em>). <strong>Maldizer:</strong> crítica direta e explícita.</p><ul><li>Sátira política: «Foi um dia Lopo jogar»</li><li>Crítica de costumes: «Um cavalo nom comeu»</li><li>Paródia do amor cortês: «Roi Queimado morreu com amor»</li></ul><label style="display:block;margin-top:.6rem;font-size:.86rem;"><input type="checkbox" data-lesson-read="pt26-01"> Secção revista</label></article>
-          <article class="study-card"><span class="tag">Educação Literária 2</span><h3>Fernão Lopes — Crónica de D. João I (Cap. XI)</h3><p>O pajem lança o alarme («Matom o Meestre!»), Álvaro Pais mobiliza Lisboa e o povo cerca os Paços até o Mestre aparecer à janela.</p><ul><li>Realidade: Mestre vivo; morreu o Conde Andeiro.</li><li>Consciência coletiva: «todos feitos duũ coraçom».</li></ul><label style="display:block;margin-top:.6rem;font-size:.86rem;"><input type="checkbox" data-lesson-read="pt26-02"> Secção revista</label></article>
-          <article class="study-card"><span class="tag">Gramática 1</span><h3>Funções Sintáticas (pp. 276–277)</h3><ul><li>CD (<em>o, a, os, as</em>) · CI (<em>lhe, lhes</em>) · CObl (não aceita <em>lhe</em>)</li><li>Agente da passiva · Predicativo do sujeito e do CD · Modificador do GV</li><li>Complemento do nome · Mod. restritivo/apositivo · Complemento do adjetivo</li></ul><label style="display:block;margin-top:.6rem;font-size:.86rem;"><input type="checkbox" data-lesson-read="pt26-03"> Secção revista</label></article>
-          <article class="study-card"><span class="tag">Gramática 2</span><h3>Orações Coordenadas e Subordinadas</h3><ul><li>Coordenadas: copulativa, adversativa, disjuntiva, conclusiva, explicativa.</li><li>Sub. Adverbiais: causal, temporal, final, condicional, concessiva, comparativa, consecutiva.</li><li>Sub. Substantivas (completiva / relativa sem antecedente) e Adjetivas (restritiva / explicativa com antecedente).</li></ul><label style="display:block;margin-top:.6rem;font-size:.86rem;"><input type="checkbox" data-lesson-read="pt26-04"> Secção revista</label></article>
-          <article class="study-card"><span class="tag">Gramática 3</span><h3>Processos Fonológicos e Etimologia (p. 260)</h3><ul><li>Inserção: prótese, epêntese, paragoge · Supressão: aférese, síncope, apócope</li><li>Alteração: assimilação, dissimilação, sonorização, palatalização, metátese, vocalização, crase, sinérese, redução vocálica</li><li>Etimologia: convergentes (2 étimos → 1 forma) vs. divergentes (1 étimo → 2 formas)</li></ul><label style="display:block;margin-top:.6rem;font-size:.86rem;"><input type="checkbox" data-lesson-read="pt26-05"> Secção revista</label></article>
-        </div>
-      </div>
-      <div id="tab-gramatica" class="hidden"><div id="grid-gramatica" class="quiz-grid"></div></div>
-      <div id="tab-literatura" class="hidden"><div id="grid-literatura" class="quiz-grid"></div></div>
     </section>
-    <section id="quiz-play-view" class="quiz-view hidden"></section>
-  </main>
+
+    <p id="firebase-sync-status" class="muted" style="font-size:.88rem;margin:.5rem 0 1rem;">A sincronizar com o Firebase…</p>
+
+    <section id="main-dashboard">
+      <div class="pt-progress-box">
+        <strong id="progress-text">Secções revistas: 0/5 · Quizzes concluídos: 0/20</strong>
+        <div class="pt-bar-wrap"><div class="pt-bar" id="progress-bar"></div></div>
+      </div>
+
+      <div class="pt-tabs">
+        <button class="pt-tab active" data-tab="materia">Matéria de Estudo (5 blocos)</button>
+        <button class="pt-tab" data-tab="literatura">Quizzes de Educação Literária (10)</button>
+        <button class="pt-tab" data-tab="gramatica">Quizzes de Gramática (10)</button>
+      </div>
+
+      <div id="tab-materia">
+        <details class="pt-lesson" open>
+          <summary>1 · Cantigas de Escárnio e Maldizer — Como desmontar a sátira medieval</summary>
+          <div class="pt-lesson-body">
+            <p>As cantigas satíricas eram o humor ácido da Idade Média. Em vez de decorares definições, usa este <strong>algoritmo em 2 perguntas</strong>:</p>
+            <div class="pt-callout">
+              <strong>Pergunta 1:</strong> O trovador critica por indiretas, ironia ou palavras de duplo sentido (<em>equívoco</em>)? → <strong>ESCÁRNIO</strong>.<br>
+              <strong>Pergunta 2:</strong> O ataque é direto, explícito, sem filtros e frequentemente com o nome da vítima? → <strong>MALDIZER</strong>.
+            </div>
+            <p><strong>Os 3 alvos do manual (p. 63):</strong></p>
+            <ul>
+              <li><strong>Sátira política:</strong> crítica a figuras do poder — ex.: <em>«Foi um dia Lopo jogar»</em>.</li>
+              <li><strong>Crítica de costumes:</strong> troça de vícios e comportamentos ridículos — ex.: <em>«Um cavalo nom comeu»</em>.</li>
+              <li><strong>Paródia do amor cortês:</strong> gozo com os clichés das cantigas de amor (como «morrer de amor») — ex.: <em>«Roi Queimado morreu com amor»</em>.</li>
+            </ul>
+            <div class="pt-callout"><strong>Fórmula de resposta no teste:</strong> 1) Identifica o alvo → 2) Classifica (escárnio/maldizer) → 3) Cita uma expressão do texto que prove a crítica.</div>
+            <label class="pt-check"><input type="checkbox" data-lesson-read="pt26-01"> Li, compreendi e consigo explicar sem consultar.</label>
+          </div>
+        </details>
+
+        <details class="pt-lesson">
+          <summary>2 · Fernão Lopes — Crónica de D. João I (Cap. XI): O alvoroço em Lisboa</summary>
+          <div class="pt-lesson-body">
+            <p>Este capítulo funciona como uma operação estratégica de mobilização popular. A chave lógica é separar <strong>o alarme da realidade</strong>:</p>
+            <div class="pt-warn">
+              <strong>Alarme:</strong> O pajem grita «Matom o Meestre nos Paaços da Rainha!» (combinado previamente — «segundo já era percebido»).<br>
+              <strong>Realidade:</strong> O Mestre está <strong>VIVO</strong>; quem morreu foi o <strong>Conde João Fernandes Andeiro</strong>.
+            </div>
+            <ol>
+              <li><strong>O alarme:</strong> O pajem percorre a cidade a galope e vai a casa de Álvaro Pais.</li>
+              <li><strong>A mobilização:</strong> Álvaro Pais arma-se, cavalga e apela ao povo («Acorramos ao Meestre... ca filho é del-Rei dom Pedro»).</li>
+              <li><strong>O cerco aos Paços:</strong> O povo acorre em massa («todos feitos duũ coraçom»), encontra as portas fechadas, traz lenha, carqueija e pede escadas.</li>
+              <li><strong>A prova visual:</strong> Não acreditam em palavras («Pois se vivo é, mostrae-no-lo e vee-lo-emos»). O Mestre aparece à janela, acalma a multidão e o povo passa do pânico ao alívio, insultando a Rainha («aleivosa»).</li>
+            </ol>
+            <div class="pt-callout"><strong>Estilo de Fernão Lopes:</strong> discurso direto (ouvimos os gritos), repetição/anáfora (urgência), visualidade (lenha, escadas, portas fechadas) e comparação («como viuva que rei nom tiinha»).</div>
+            <label class="pt-check"><input type="checkbox" data-lesson-read="pt26-02"> Li, compreendi e consigo explicar sem consultar.</label>
+          </div>
+        </details>
+
+        <details class="pt-lesson">
+          <summary>3 · Gramática — Funções Sintáticas: Os 4 testes mecânicos (pp. 276–277)</summary>
+          <div class="pt-lesson-body">
+            <p>Não classifiques «a olho». Aplica sempre esta sequência lógica:</p>
+            <div class="pt-callout">
+              <strong>1. Palavra-mãe:</strong> Depende do verbo (GV), do nome (GN) ou do adjetivo (GAdj)?<br>
+              <strong>2. Teste do «o/a/os/as» (ou «isso»):</strong> Funciona? → <strong>Complemento Direto</strong>.<br>
+              <strong>3. Teste do «lhe/lhes»:</strong> Começa por <em>a</em> e aceita <em>lhe</em>? → <strong>Complemento Indireto</strong>. Se é obrigatório com preposição mas NÃO aceita <em>lhe</em> → <strong>Complemento Oblíquo</strong>.<br>
+              <strong>4. Teste da eliminação:</strong> Podes apagar sem estragar a frase? → <strong>Modificador do GV</strong>.
+            </div>
+            <ul>
+              <li><strong>Predicativo do sujeito:</strong> com verbo copulativo (<em>ser, estar, ficar, parecer</em>).</li>
+              <li><strong>Predicativo do CD:</strong> com <em>achar, considerar, julgar</em> (caracteriza o CD).</li>
+              <li><strong>Agente da passiva:</strong> frase passiva (auxiliar <em>ser</em>) + <em>por</em>.</li>
+              <li><strong>No GN / GAdj:</strong> Complemento do nome (ex.: «pai <em>da Luísa</em>»), Modificador restritivo (sem vírgulas), Modificador apositivo (entre vírgulas), Complemento do adjetivo (ex.: «ansiosos <em>por visitar</em>»).</li>
+            </ul>
+            <label class="pt-check"><input type="checkbox" data-lesson-read="pt26-03"> Li, compreendi e consigo explicar sem consultar.</label>
+          </div>
+        </details>
+
+        <details class="pt-lesson">
+          <summary>4 · Gramática — Orações Coordenadas e Subordinadas: Árvore de Decisão</summary>
+          <div class="pt-lesson-body">
+            <div class="pt-callout">
+              <strong>Passo 1:</strong> São independentes (podes pôr um ponto final entre elas)? → <strong>COORDENADAS</strong> (copulativa: <em>e</em>; adversativa: <em>mas</em>; disjuntiva: <em>ou</em>; conclusiva: <em>logo</em>; explicativa: <em>pois</em>; ou assindéticas sem conjunção).<br>
+              <strong>Passo 2:</strong> Exprimem causa, tempo, fim, condição, concessão, comparação ou consequência? → <strong>SUBORDINADAS ADVERBIAIS</strong>.<br>
+              <strong>Passo 3:</strong> Substituível por «isso»? → <strong>Substantiva Completiva</strong>. Palavra relativa SEM antecedente? → <strong>Substantiva Relativa</strong>. Palavra relativa COM antecedente? → <strong>Adjetiva Relativa</strong> (sem vírgulas = restritiva; com vírgulas = explicativa).
+            </div>
+            <label class="pt-check"><input type="checkbox" data-lesson-read="pt26-04"> Li, compreendi e consigo explicar sem consultar.</label>
+          </div>
+        </details>
+
+        <details class="pt-lesson">
+          <summary>5 · Gramática — Processos Fonológicos e Etimologia (p. 260)</summary>
+          <div class="pt-lesson-body">
+            <p>Compara a palavra latina com a portuguesa letra a letra: <strong>entrou, caiu ou mudou?</strong></p>
+            <div class="pt-callout">
+              <strong>Mnemónicas lógicas:</strong><br>
+              • <strong>Inserção (+):</strong> <strong>P</strong>rótese (Princípio: <em>scribere &gt; escrever</em>) · <strong>E</strong>pêntese (Entre: <em>humile &gt; humilde</em>) · <strong>P</strong>aragoge (Posterior/fim: <em>ante &gt; antes</em>).<br>
+              • <strong>Supressão (−):</strong> <strong>A</strong>férese (Arranca no início: <em>acumen &gt; cume</em>) · <strong>S</strong>íncope (Sai no centro: <em>generu &gt; genro</em>) · <strong>A</strong>pócope (Apaga no fim: <em>amare &gt; amar</em>).
+            </div>
+            <ul>
+              <li><strong>Alteração:</strong> assimilação (<em>ipsu &gt; isso</em>), dissimilação (<em>liliu &gt; lírio</em>), sonorização (<em>vita &gt; vida</em>), palatalização (<em>clamare &gt; chamar</em>), metátese (<em>semper &gt; sempre</em>), vocalização (<em>octo &gt; oito</em>), crase (<em>tii &gt; ti</em>), sinérese (<em>lee &gt; lei</em>), redução vocálica (<em>mesa/mesinha</em>).</li>
+              <li><strong>Etimologia:</strong> <strong>Convergentes</strong> (2 étimos → 1 forma: <em>rio</em>) vs. <strong>Divergentes</strong> (1 étimo → 2 formas: <em>solteiro / solitário</em>).</li>
+            </ul>
+            <label class="pt-check"><input type="checkbox" data-lesson-read="pt26-05"> Li, compreendi e consigo explicar sem consultar.</label>
+          </div>
+        </details>
+      </div>
+
+      <div id="tab-literatura" class="hidden"><div id="grid-literatura" class="pt-quiz-grid"></div></div>
+      <div id="tab-gramatica" class="hidden"><div id="grid-gramatica" class="pt-quiz-grid"></div></div>
+    </section>
+
+    <section id="quiz-play-view" class="pt-quiz-view hidden"></section>
+  </div>
 </body>
 </html>
