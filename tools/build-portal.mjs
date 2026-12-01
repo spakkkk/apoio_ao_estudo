@@ -36,7 +36,7 @@ for(const subject of data.subjects)for(const event of subject.events||[]){
  const lessonIds=ids(dataset.lessons,'lesson'),quizIds=ids(dataset.quizzes,'quiz');
  for(const [kind,values] of [['lesson',lessonIds],['quiz',quizIds]])for(const id of values){const sk=(event.progressKey||'root')+':'+kind+':'+id;if(storageIds.has(sk))fail('Shared progress ID collision: '+sk);storageIds.add(sk);}
  for(const q of dataset.quizzes)if(!Array.isArray(q.questions)||!q.questions.length)fail('Empty quiz: '+key+'/'+q.id);
- entries.push({subjectId:subject.id,eventId:event.id,progressKey:event.progressKey||null,lessonIds,quizIds,sectionCount:lessonIds.length,quizCount:quizIds.length,quizMeta:dataset.quizzes.map(q=>({id:q.id,title:q.title,questionCount:q.questions.length}))});
+ entries.push({subjectId:subject.id,eventId:event.id,date:event.date||null,progressKey:event.progressKey||null,lessonIds,quizIds,sectionCount:lessonIds.length,quizCount:quizIds.length,quizMeta:dataset.quizzes.map(q=>({id:q.id,title:q.title,questionCount:q.questions.length}))});
 }
 for(const file of all.filter(f=>f.endsWith(path.sep+'index.html')&&f.includes(path.sep+'disciplinas'+path.sep))){
  const relative=path.relative(root,file).split(path.sep).join('/');
@@ -44,7 +44,8 @@ for(const file of all.filter(f=>f.endsWith(path.sep+'index.html')&&f.includes(pa
 }
 const catalog=`(()=>{'use strict';const entries=${JSON.stringify(entries)};const data=window.PORTAL_DATA;if(!data)throw Error('Load content.js before catalog.generated.js');
 for(const entry of entries){const event=data.subjects.find(s=>s.id===entry.subjectId)?.events?.find(e=>e.id===entry.eventId);if(!event)throw Error('Assessment missing from catalog');Object.assign(event,entry);}
-function assessment(subjectId,eventId,state){const e=entries.find(x=>x.subjectId===subjectId&&x.eventId===eventId);if(!e)return null;const source=e.progressKey?state[e.progressKey]||{}:state,read=new Set(source.read||[]),records=state.quizRecords?.[e.progressKey||'root']||{},done=new Set([...(source.history||[]).filter(r=>!r.practice).map(r=>r.quizId),...Object.keys(records).filter(id=>records[id]?.last)]);return {read:e.lessonIds.filter(id=>read.has(id)).length,total:e.lessonIds.length,quizzes:e.quizIds.filter(id=>done.has(id)).length,quizTotal:e.quizIds.length};}
+const isAutoDone=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||""))return false;const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),ev=Date.parse(d+"T00:00:00Z");return Number.isFinite(ev)&&(t-ev)>=2*86400000;};
+function assessment(subjectId,eventId,state){const e=entries.find(x=>x.subjectId===subjectId&&x.eventId===eventId);if(!e)return null;if(isAutoDone(e.date))return {read:e.lessonIds.length,total:e.lessonIds.length,quizzes:e.quizIds.length,quizTotal:e.quizIds.length};const source=e.progressKey?state[e.progressKey]||{}:state,read=new Set(source.read||[]),records=state.quizRecords?.[e.progressKey||'root']||{},done=new Set([...(source.history||[]).filter(r=>!r.practice).map(r=>r.quizId),...Object.keys(records).filter(id=>records[id]?.last)]);return {read:e.lessonIds.filter(id=>read.has(id)).length,total:e.lessonIds.length,quizzes:e.quizIds.filter(id=>done.has(id)).length,quizTotal:e.quizIds.length};}
 function summary(state){let sectionTotal=0,quizTotal=0,completedSections=0,completedQuizzes=0;for(const e of entries){const s=assessment(e.subjectId,e.eventId,state);sectionTotal+=s.total;quizTotal+=s.quizTotal;completedSections+=s.read;completedQuizzes+=s.quizzes;}return {sectionTotal,quizTotal,completedSections,completedQuizzes,remainingSections:sectionTotal-completedSections,remainingQuizzes:quizTotal-completedQuizzes};}
 window.PA_CATALOG={entries,assessment,summary};})();\n`;
 changes.set(safe('data/catalog.generated.js'),catalog);

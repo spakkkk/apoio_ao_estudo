@@ -4,10 +4,11 @@ const create=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.class
 const text=(n,value)=>{if(n&&n.textContent!==String(value))n.textContent=value;};
 export function todayISO(now=new Date()){return now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");}
 const dateValue=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value||""))return NaN;const n=Date.parse(value+"T00:00:00Z");return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===value?n:NaN;};
+const isAutoDone=(event,today)=>{const ev=dateValue(event?.date),td=dateValue(today);return Number.isFinite(ev)&&Number.isFinite(td)&&(td-ev)>=2*86400000;};
 export function statusText(item,today){if(item.done)return "Concluido!";const days=(dateValue(item.event.date)-dateValue(today))/86400000;return !Number.isFinite(days)?"Data a definir":days===0?"É hoje!":days>0?"Faltam "+days+" dias":"Avaliação por concluir";}
 export function dashboardModel(data,state,today){
  const checks=state.topicChecks||{},all=[],seenAssessments=new Set(); // pa-est: unique assessment keys
- for(const subject of data.subjects||[])for(const event of subject.events||[]){const key=subject.id+"/"+event.id;if(seenAssessments.has(key))continue;seenAssessments.add(key);all.push({subject,event,key,done:checks["assessment:"+key]===true});}
+ for(const subject of data.subjects||[])for(const event of subject.events||[]){const key=subject.id+"/"+event.id;if(seenAssessments.has(key))continue;seenAssessments.add(key);all.push({subject,event,key,done:checks["assessment:"+key]===true||isAutoDone(event,today)});}
  all.sort((a,b)=>(a.event.date||"9999").localeCompare(b.event.date||"9999")||a.key.localeCompare(b.key));
  const pending=all.filter(item=>!item.done),next=pending.find(item=>Number.isFinite(dateValue(item.event.date))&&item.event.date>=today)||pending[0]||null;
  let sections=0,quizzes=0,sectionTotal=0,quizTotal=0;
@@ -24,7 +25,7 @@ export function enhanceDashboard(api){
   const motto=document.querySelector(".sidefoot p");if(motto&&!motto.querySelector(".pa-motto")){motto.replaceChildren(document.createTextNode("Compreender. Praticar."),create("br"),create("strong","pa-motto","PONTAPÉ NA PORTA!!"));}
   if(document.body.dataset.page!=="home")return;
   const view=document.getElementById("view"),data=window.PORTAL_DATA;if(!view||!data||typeof api.getTopicChecks!=="function")return;
-  let state;try{state=JSON.parse(localStorage.getItem(api.key)||"{}");}catch{return;}
+  const state=(typeof api.getState==="function"?api.getState():null)||{};
   const today=todayISO(),model=dashboardModel(data,state,today);
   for(const panel of view.querySelectorAll(".right-col .panel"))if(panel.querySelector("h3")?.textContent.trim()==="Pequenos passos")panel.remove();
   const stats=view.querySelectorAll(".stats .stat"),completedSections=Math.max(0,model.sectionTotal-model.sections),completedQuizzes=Math.max(0,model.quizTotal-model.quizzes);text(stats[1]?.querySelector("strong"),completedSections+"/"+model.sectionTotal);text(stats[1]?.querySelector("small"),"Secções Concluídas - Faltam concluir "+model.sections);text(stats[2]?.querySelector("strong"),completedQuizzes+"/"+model.quizTotal);text(stats[2]?.querySelector("small"),"Quizzes Concluídos - Faltam concluir "+model.quizzes);
@@ -45,7 +46,7 @@ export function enhanceDashboard(api){
   card.append(create("span","eyebrow",date?date.toLocaleDateString("pt-PT",{month:"long",year:"numeric"}):"Data a definir"),number,create("small","",item.subject.name+" · "+event.type),create("div","line"),create("div","line short"));art.append(create("div","orb"),card);box.replaceChildren(copy,art);
  }
  function calendar(panel,model,today){
-  if(!selected)selected=model.all.some(x=>x.event.date===today)?today:model.next?.event.date||model.all.filter(x=>Number.isFinite(dateValue(x.event.date))).at(-1)?.event.date||today;
+  if(!selected)selected=today;
   if(!Number.isFinite(dateValue(selected)))selected=today;if(!month)month=selected.slice(0,7);
   const signature=JSON.stringify([month,selected,today,model.all.map(x=>[x.key,x.event.date,x.event.type,x.event.title,x.event.path,x.subject.name,x.done,x.event.minutes])]);if(panel.dataset.calendarSignature===signature)return;panel.dataset.calendarSignature=signature;panel.classList.add("pa-agenda");
   const [year,m]=month.split("-").map(Number),first=new Date(year,m-1,1,12),count=new Date(year,m,0,12).getDate(),head=create("div","calendar-head"),nav=create("div","pa-month-nav");

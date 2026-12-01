@@ -1,9 +1,11 @@
 (function () {
-  const STORAGE_KEY = 'portugues_teste_2026_12_04_v2_progress';
+  const PROGRESS_KEY = 'portugues20261204';
   const PASS_RATIO = 0.8;
-  const quizzes = window.PORTUGUES_QUIZZES || [];
+  const DATA = window.PORTUGUES_DATA || { lessons: [], quizzes: [] };
+  const lessons = DATA.lessons || [];
+  const quizzes = DATA.quizzes || [];
 
-  let state = loadState();
+  let cloudState = { read: [], history: [], passed: {}, shownFinal: false };
   let activeTab = 'materia';
   let currentQuiz = null;
   let qIndex = 0;
@@ -19,13 +21,50 @@
   const tabLit = document.getElementById('tab-literatura');
   const progText = document.getElementById('progress-text');
   const progBar = document.getElementById('progress-bar');
+  const syncStatus = document.getElementById('firebase-sync-status');
 
-  function loadState() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { completed: {}, shownFinal: false }; }
-    catch (e) { return { completed: {}, shownFinal: false }; }
+  function getCloudApi() {
+    return window.IanCloud || null;
   }
-  function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-  function countPassed() { return quizzes.filter(q => state.completed[q.id] && state.completed[q.id].passed).length; }
+
+  function loadFromFirebase() {
+    const api = getCloudApi();
+    if (!api) {
+      if (syncStatus) syncStatus.textContent = 'A ligar ao Firebase… Inicia sessão na tua conta do portal para gravar o progresso.';
+      return;
+    }
+    const rootState = (typeof api.getState === 'function' ? api.getState() : null) || {};
+    const saved = rootState[PROGRESS_KEY] || {};
+    cloudState = {
+      read: Array.isArray(saved.read) ? saved.read : [],
+      history: Array.isArray(saved.history) ? saved.history : [],
+      passed: saved.passed && typeof saved.passed === 'object' ? saved.passed : {},
+      shownFinal: !!saved.shownFinal
+    };
+    if (syncStatus) syncStatus.textContent = 'Progresso sincronizado com o Firebase (sem gravação local).';
+    renderDashboard();
+  }
+
+  function saveToFirebase() {
+    const api = getCloudApi();
+    if (!api) {
+      if (syncStatus) syncStatus.textContent = 'Sessão Firebase necessária para guardar o progresso. Inicia sessão no portal.';
+      return false;
+    }
+    const rootState = (typeof api.getState === 'function' ? api.getState() : {}) || {};
+    rootState[PROGRESS_KEY] = cloudState;
+    if (typeof api.queue === 'function') {
+      api.queue(rootState);
+    } else if (typeof api.save === 'function') {
+      api.save(rootState);
+    }
+    if (syncStatus) syncStatus.textContent = 'Progresso guardado no Firebase.';
+    return true;
+  }
+
+  function countPassed() {
+    return quizzes.filter(q => cloudState.passed[q.id] && cloudState.passed[q.id].passed).length;
+  }
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -34,10 +73,20 @@
     });
   });
 
+  document.querySelectorAll('[data-lesson-read]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const id = cb.dataset.lessonRead;
+      const set = new Set(cloudState.read);
+      if (cb.checked) set.add(id); else set.delete(id);
+      cloudState.read = [...set];
+      saveToFirebase();
+    });
+  });
+
   function renderCards(container, list) {
     container.innerHTML = '';
     list.forEach(q => {
-      const rec = state.completed[q.id];
+      const rec = cloudState.passed[q.id];
       const isPassed = rec && rec.passed;
       const card = document.createElement('div');
       card.className = 'quiz-card' + (isPassed ? ' passed' : '');
@@ -57,9 +106,13 @@
     mainEl.classList.remove('hidden');
     quizEl.classList.add('hidden');
     const passedCount = countPassed();
-    const pct = Math.round((passedCount / quizzes.length) * 100);
+    const pct = quizzes.length ? Math.round((passedCount / quizzes.length) * 100) : 0;
     progText.textContent = `Progresso global: ${passedCount} de ${quizzes.length} quizzes concluídos com sucesso (mínimo 80% em cada quiz)`;
     progBar.style.width = pct + '%';
+
+    document.querySelectorAll('[data-lesson-read]').forEach(cb => {
+      cb.checked = cloudState.read.includes(cb.dataset.lessonRead);
+    });
 
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
     studyEl.classList.toggle('hidden', activeTab !== 'materia');
@@ -136,9 +189,10 @@
     const total = currentQuiz.questions.length;
     const ratio = score / total;
     const passed = ratio >= PASS_RATIO;
-    const prev = state.completed[currentQuiz.id] || { best: 0, passed: false };
-    state.completed[currentQuiz.id] = { best: Math.max(prev.best, score), passed: prev.passed || passed };
-    saveState();
+    const prev = cloudState.passed[currentQuiz.id] || { best: 0, passed: false };
+    cloudState.passed[currentQuiz.id] = { best: Math.max(prev.best, score), passed: prev.passed || passed };
+    cloudState.history.push({ quizId: currentQuiz.id, score, total, date: new Date().toISOString() });
+    saveToFirebase();
 
     const allDone = countPassed() === quizzes.length;
     quizEl.innerHTML = `
@@ -153,9 +207,9 @@
     document.getElementById('retry-btn').addEventListener('click', () => startQuiz(currentQuiz.id));
     document.getElementById('home-btn').addEventListener('click', renderDashboard);
 
-    if (allDone && !state.shownFinal) {
-      state.shownFinal = true;
-      saveState();
+    if (allDone && !cloudState.shownFinal) {
+      cloudState.shownFinal = true;
+      saveToFirebase();
       showCompletionSurprise();
     }
   }
@@ -175,5 +229,7 @@
     document.getElementById('close-surprise').addEventListener('click', () => backdrop.remove());
   }
 
+  window.addEventListener('ian-study-ready', loadFromFirebase);
+  loadFromFirebase();
   renderDashboard();
 })();
