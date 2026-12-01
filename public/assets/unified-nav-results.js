@@ -9,10 +9,8 @@ export function initUnifiedNavAndResults() {
 
   function isSupervisorAccount() {
     const api = window.IanCloud;
-    if (!api) return location.pathname.includes('acompanhamento');
-    if (typeof api.isSupervisor === 'function') return !!api.isSupervisor();
-    const role = (api.role || api.userRole || '').toLowerCase();
-    return role === 'supervisor' || role === 'parent' || role === 'admin';
+    if (api && typeof api.supervisor === 'boolean') return api.supervisor;
+    return location.pathname.includes('acompanhamento');
   }
 
   function renderUnifiedSidebar() {
@@ -53,32 +51,11 @@ export function initUnifiedNavAndResults() {
     `;
   }
 
-  function collectAllAttempts(state, data) {
-    const groups = [];
-    for (const s of data.subjects || []) {
-      for (const e of s.events || []) {
-        const bucket = e.progressKey ? (state[e.progressKey] || {}) : state;
-        const history = Array.isArray(bucket.history) ? bucket.history : [];
-        const read = Array.isArray(bucket.read) ? bucket.read : [];
-        groups.push({
-          subject: s.name,
-          title: e.title,
-          date: e.date || '',
-          readCount: read.length,
-          readIds: read,
-          attempts: history.slice().reverse()
-        });
-      }
-    }
-    return groups;
-  }
-
   function renderGlobalResultsPage() {
     if (!location.pathname.includes('resultados.html')) return;
     const api = window.IanCloud, data = window.PORTAL_DATA;
-    if (!api || !data) return;
-    const state = (typeof api.getState === 'function' ? api.getState() : null) || {};
-    const groups = collectAllAttempts(state, data);
+    if (!api || !data || typeof api.getState !== 'function') return;
+    const state = api.getState() || {};
     let host = document.getElementById('pa-all-results-v6');
     if (!host) {
       host = document.createElement('section');
@@ -86,6 +63,15 @@ export function initUnifiedNavAndResults() {
       host.className = 'panel';
       host.style.marginTop = '1.25rem';
       (document.getElementById('view') || document.body).appendChild(host);
+    }
+    const groups = [];
+    for (const s of data.subjects || []) {
+      for (const e of s.events || []) {
+        const bucket = e.progressKey ? (state[e.progressKey] || {}) : state;
+        const history = Array.isArray(bucket.history) ? bucket.history : [];
+        const read = Array.isArray(bucket.read) ? bucket.read : [];
+        groups.push({ subject: s.name, title: e.title, date: e.date || '', readCount: read.length, attempts: history.slice().reverse() });
+      }
     }
     host.innerHTML = '<h2>Todos os resultados por disciplina (Firebase)</h2>' + groups.map(g => {
       const list = g.attempts.length
@@ -111,5 +97,5 @@ export function initUnifiedNavAndResults() {
   window.addEventListener('ian-study-ready', runAll);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runAll);
   else runAll();
-  setTimeout(runAll, 900);
+  setTimeout(runAll, 1200);
 }

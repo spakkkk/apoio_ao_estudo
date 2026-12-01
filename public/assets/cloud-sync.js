@@ -21,7 +21,7 @@ export async function start(){
  button("Exportar cópia",()=>download(JSON.stringify({progress:JSON.parse(localStorage.getItem(key)||"{}"),activity:journal?.pending()||[]})));
  button("Terminar sessão",async()=>{try{await flush();await signOut(auth);}catch(e){alert("A sessão não foi terminada: "+e.message);}});
  document.body.prepend(bar);const oldExit=document.getElementById("sair");if(oldExit){const legacyBar=oldExit.closest('[aria-label="Sessão do utilizador"]');if(legacyBar)legacyBar.remove();else oldExit.hidden=true;}
- function queue(state){validate(state);journal?.capture(state);pending=JSON.stringify(state);localStorage.setItem(pendingKey,JSON.stringify({revision,state:pending}));message("Alterações por guardar…");clearTimeout(timeout);timeout=setTimeout(()=>flush().catch(()=>{}),1000);}
+ function queue(state){validate(state);localStorage.setItem(key,JSON.stringify(state));journal?.capture(state);pending=JSON.stringify(state);localStorage.setItem(pendingKey,JSON.stringify({revision,state:pending}));message("Alterações por guardar…");clearTimeout(timeout);timeout=setTimeout(()=>flush().catch(()=>{}),1000);}
  async function flush(){
   clearTimeout(timeout);if(running){await running;if(pending)return flush();return;}if(!pending)return;if(conflict)throw Error("Conflito: exporta a cópia local e recarrega a página.");
   const payload=pending,expected=revision,batch=journal?.pending()||[];
@@ -53,7 +53,6 @@ export async function start(){
  }}
  const legacy=localStorage.getItem("ian-study-portal-v1"),marker=key+":legacy-checked";
  if(!supervisor&&!snapshot.exists()&&!saved&&legacy&&!localStorage.getItem(marker)){const old=validate(JSON.parse(legacy));if(old.read.length||old.plan.length||old.history.length||Object.keys(old.drafts).length){if(confirm("Importar o estudo antigo deste navegador para a tua conta?")){state=old;pending=JSON.stringify(old);}}localStorage.setItem(marker,"1");}
- // Do not import the student's unscoped legacy data into the supervisor's account.
  if(supervisor)localStorage.setItem(marker,"1");
  journal=createJournal(key,state);journal.visit();
  localStorage.setItem(key,JSON.stringify(state));queue(state);await flush();
@@ -62,5 +61,6 @@ export async function start(){
  window.addEventListener("storage",e=>{if(e.key===key){conflict=true;message("Outra janela alterou o estudo. Exporta e recarrega antes de continuar.");}});
  onAuthStateChanged(auth,u=>{if(!u||u.uid!==user.uid)location.replace(new URL("login.html",root));});
  document.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target==="_blank"||a.hasAttribute("download"))return;const dest=new URL(a.href,location.href);if(dest.origin!==location.origin||dest.pathname===location.pathname)return;if(pending||running){e.preventDefault();flush().then(()=>location.assign(dest.href)).catch(err=>alert(err.message));}},true);
- const api={key,queue,flush};window.IanCloud=api;enhancePortal(api,bar);enhanceDashboard(api);if(supervisor)enhanceSupervisor();return api;
+ const getState=()=>{try{return JSON.parse(localStorage.getItem(key)||"{}");}catch{return blank();}};
+ const api={key,queue,flush,supervisor,getState};window.IanCloud=api;enhancePortal(api,bar);enhanceDashboard(api);if(supervisor)enhanceSupervisor();window.dispatchEvent(new Event("ian-study-ready"));return api;
 }
