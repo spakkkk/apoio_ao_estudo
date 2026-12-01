@@ -8,7 +8,8 @@ const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('
 function el(tag,text,parent){const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);parent?.append(n);return n;}
 function plain(x){return new DOMParser().parseFromString(String(x??''),'text/html').body.textContent||'';}
 function date(x){if(x===undefined||x===null||x==='')return 'Data indisponível';const d=x?.toDate?x.toDate():new Date(x);return Number.isFinite(d.getTime())?d.toLocaleString('pt-PT'):'Data indisponível';}
-const data=subject=>subject==='economia-a'?window.ECONOMIA_DATA:subject==='filosofia'?window.FILOSOFIA_DATA:subject==='geografia'||subject==='geografia-a'?window.PORTAL_DATA:null;
+const isAutoDone=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return false;const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),ev=Date.parse(d+'T00:00:00Z');return Number.isFinite(ev)&&(t-ev)>=2*86400000;};
+const data=subject=>subject==='economia-a'?window.ECONOMIA_DATA:subject==='filosofia'?window.FILOSOFIA_DATA:subject==='portugues'?window.PORTUGUES_DATA:subject==='geografia'||subject==='geografia-a'?window.PORTAL_DATA:null;
 const subjectName=s=>s==='geografia'?'Geografia A':window.PORTAL_DATA?.subjects?.find(x=>x.id===s)?.name||'Portal';
 const quiz=(subject,id)=>data(subject)?.quizzes?.find(q=>q.id===id)||(subject==='economia-a'?data(subject)?.archivedQuizzes?.find(q=>q.id===id):undefined);
 function label(subject,id){
@@ -20,8 +21,10 @@ function label(subject,id){
 }
 function answer(q,a){if(a===null||a===undefined||String(a).trim()==='')return 'Sem resposta';if(q?.type==='mc')return plain(q.options?.[Number(a)]??a);if(q?.t==='mc')return plain(q.o?.[Number(a)]??a);if(q?.t==='tf')return String(a)==='true'?'Verdadeiro':'Falso';return typeof a==='object'?JSON.stringify(a):String(a);}
 function result(parent,r,subject,captured=null){
- const d=el('details',undefined,parent);el('summary',plain(r.title||label(subject,r.quizId))+' · '+date(r.at)+' · '+r.score+'/'+r.max+' automáticos'+(r.practice?' · treino focado':''),d);
- const elapsed=Number(r.elapsed);if(Number.isFinite(elapsed))el('p','Tempo decorrido: '+Math.floor(elapsed/60)+' min '+Math.floor(elapsed%60)+' s (pode incluir pausas).',d);
+ const maxVal=r.max??r.total??0,atVal=r.at??r.date,elapsedVal=Number(r.elapsed??r.durationSec);
+ const timeTxt=Number.isFinite(elapsedVal)?(' · Tempo: '+Math.floor(elapsedVal/60)+' min '+Math.floor(elapsedVal%60)+' s'):'';
+ const d=el('details',undefined,parent);el('summary',plain(r.title||label(subject,r.quizId))+' · '+date(atVal)+' · '+r.score+'/'+maxVal+' automáticos'+timeTxt+(r.practice?' · treino focado':''),d);
+ if(Number.isFinite(elapsedVal))el('p','Tempo decorrido: '+Math.floor(elapsedVal/60)+' min '+Math.floor(elapsedVal%60)+' s.',d);
  if(r.manual)el('p',r.manual+' pontos de respostas extensas previstos para avaliação humana. Não é uma nota final.',d);
  const qs=captured||quiz(subject,r.quizId)?.questions||[];el('p',captured?'Enunciados preservados no registo desta tentativa.':'Enunciados do catálogo atual; não são uma cópia histórica.',d);
  if(subject==='economia-a'){
@@ -49,25 +52,25 @@ function progress(parent,state,subject,event,records){
  }
  el('h3','Quizzes em curso',parent);const drafts=Object.entries(state.drafts||{}).filter(([id])=>!quizIds||quizIds.has(id));if(!drafts.length)el('p','Sem rascunhos.',parent);
  for(const [id,draft] of drafts){const details=el('details',undefined,parent);el('summary',label(subject,id)+' · início '+date(draft.start),details);el('p','Rascunho guardado; não indica presença online.',details);const q=quiz(subject,id);for(const [key,a] of Object.entries(draft.answers||{})){const question=(subject==='filosofia'||subject==='economia-a')?q?.questions?.find(x=>x.id===key):q?.questions?.[Number(key)];el('p',(question?plain(question.question??question.q):'Pergunta '+key)+' — '+answer(question,a),details);}}
- el('h3','Tentativas no progresso atual',parent);const h=(state.history||[]).filter(r=>!quizIds||quizIds.has(r.quizId));if(!h.length)el('p','Sem tentativas guardadas.',parent);[...h].sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0)).forEach(r=>result(parent,r,subject));
+ el('h3','Tentativas no progresso atual',parent);const h=(state.history||[]).filter(r=>!quizIds||quizIds.has(r.quizId));if(!h.length)el('p','Sem tentativas guardadas.',parent);[...h].sort((a,b)=>(Date.parse(b.at??b.date)||0)-(Date.parse(a.at??a.date)||0)).forEach(r=>result(parent,r,subject));
 }
 function render(raw){
  const s=typeof raw.state==='string'?JSON.parse(raw.state):raw.state;if(!s||!Array.isArray(s.history))throw Error('Formato de progresso inválido.');
  const opened=new Set([...$('report').querySelectorAll('[data-fold][open]')].map(n=>n.dataset.fold));
  $('report').replaceChildren();$('report').hidden=false;$('print').hidden=false;
- const meta=el('section',undefined,$('report'));meta.className='panel';el('h2','Estado atual',meta);el('p','Última gravação: '+(raw.updatedAt?date(raw.updatedAt):'Indisponível')+'. Não indica o último login.',meta);el('p','Todas as disciplinas e avaliações são apresentadas, incluindo as marcadas como concluídas. Expande uma disciplina para consultar os pormenores. As marcações antigas não têm data de ação e não comprovam, por si só, a leitura dos conteúdos.',meta);
+ const meta=el('section',undefined,$('report'));meta.className='panel';el('h2','Estado atual',meta);el('p','Última gravação: '+(raw.updatedAt?date(raw.updatedAt):'Indisponível')+'. Não indica o último login.',meta);el('p','Todas as disciplinas e avaliações são apresentadas, separadas entre pendentes e concluídas (incluindo conclusão automática 2 dias após o teste).',meta);
  const subjects=window.PORTAL_DATA?.subjects||[];if(!subjects.length)el('p','O catálogo de disciplinas não está disponível.',meta);
  for(const subject of subjects){
-  const events=subject.events||[],done=events.filter(e=>s.topicChecks?.['assessment:'+subject.id+'/'+e.id]===true).length;
-  const status=events.length?done+' de '+events.length+' avaliações marcadas como concluídas':'Sem avaliações publicadas';
+  const events=subject.events||[],done=events.filter(e=>s.topicChecks?.['assessment:'+subject.id+'/'+e.id]===true||isAutoDone(e.date)).length;
+  const status=events.length?done+' de '+events.length+' avaliações concluídas':'Sem avaliações publicadas';
   const box=fold($('report'),'subject:'+subject.id,subject.name,status,'panel ac-subject');box.d.open=opened.has('subject:'+subject.id);
   if(!events.length){el('p','Ainda não foram publicados materiais ou avaliações para esta disciplina.',box.content);continue;}
   for(const e of events){
-   const key='assessment:'+subject.id+'/'+e.id,completed=s.topicChecks?.[key]===true;
+   const key='assessment:'+subject.id+'/'+e.id,completed=s.topicChecks?.[key]===true||isAutoDone(e.date);
    const title=(e.type?e.type+' · ':'')+e.title;
-   const assessment=fold(box.content,key,title,completed?'Marcada como concluída':'Por concluir','ac-assessment');assessment.d.open=opened.has(key);assessment.d.classList.toggle('ac-is-complete',completed);
+   const assessment=fold(box.content,key,title,completed?'Concluída':'Por concluir','ac-assessment');assessment.d.open=opened.has(key);assessment.d.classList.toggle('ac-is-complete',completed);
    if(e.date)el('p','Data da avaliação: '+e.date.split('-').reverse().join('/')+(e.time?' · '+e.time:''),assessment.content);
-   if(completed)el('p','A conclusão foi assinalada no portal. O progresso e os resultados continuam disponíveis abaixo.',assessment.content);
+   if(completed)el('p','Avaliação concluída. O progresso e todas as tentativas continuam disponíveis abaixo.',assessment.content);
    progress(assessment.content,sourceFor(s,subject,e),subject.id==='geografia-a'?'geografia':subject.id,e,s.quizRecords?.[e.progressKey||'root']);
   }
  }
@@ -83,10 +86,12 @@ function event(parent,e,savedAt){
 }
 function renderActivity(){
  const keepOpen=$('events').querySelector('.ac-older')?.open||false;const ordered=[...batches.values()].sort((a,b)=>(Number(b.data().revision)||0)-(Number(a.data().revision)||0));
- const entries=ordered.flatMap(snap=>{const b=snap.data();return [...(b.events||[])].reverse().map(e=>({e,savedAt:b.savedAt}));});
+ const allEntries=ordered.flatMap(snap=>{const b=snap.data();return [...(b.events||[])].reverse().map(e=>({e,savedAt:b.savedAt}));});
+ const studyEntries=allEntries.filter(x=>x.e.type!=='page');
+ const entries=studyEntries.length?studyEntries:allEntries;
  $('events').replaceChildren();cursor=ordered.at(-1)||null;$('more').hidden=!hasMore;
  if(!entries.length)return;
- const latest=el('section',undefined,$('events'));latest.className='ac-latest';el('h3','Última atividade registada',latest);const first=entries[0];event(latest,first.e,first.savedAt).open=true;
+ const latest=el('section',undefined,$('events'));latest.className='ac-latest';el('h3','Última atividade de estudo registada',latest);const first=entries[0];event(latest,first.e,first.savedAt).open=true;
  if(entries.length>1){const older=el('details',undefined,$('events'));older.className='ac-older';older.open=keepOpen;el('summary','Atividade anterior · '+(entries.length-1)+' registos carregados',older);const body=el('div',undefined,older);body.className='ac-older-body';entries.slice(1).forEach(item=>event(body,item.e,item.savedAt));}
 }
 function watchActivity(){
@@ -94,7 +99,7 @@ function watchActivity(){
  unsubActivity=onSnapshot(query(collection(db,'users',IAN,'activity'),orderBy('revision','desc'),limit(20)),{includeMetadataChanges:true},snap=>{
   if(g!==generation||token!==activityGeneration)return;
   snap.docs.forEach(d=>batches.set(d.id,d));if(firstBatch){hasMore=snap.size===20;firstBatch=false;}
-  renderActivity();$('audit-status').textContent=snap.metadata.fromCache?'Histórico em cache; a aguardar confirmação do servidor.':batches.size?'Atualização automática ativa. A última atividade aparece em destaque.':'Ainda sem atividade detalhada registada.';
+  renderActivity();$('audit-status').textContent=snap.metadata.fromCache?'Histórico em cache; a aguardar confirmação do servidor.':batches.size?'Atualização automática ativa. A última atividade de estudo aparece em destaque.':'Ainda sem atividade detalhada registada.';
  },error=>{if(g===generation&&token===activityGeneration)$('audit-status').textContent='Não foi possível atualizar a atividade: '+error.message;});
 }
 async function loadMore(){
@@ -108,7 +113,5 @@ onAuthStateChanged(auth,user=>{
  generation++;activityGeneration++;unsub?.();unsub=null;unsubActivity?.();unsubActivity=null;batches.clear();cursor=null;busy=false;$('more').disabled=false;$('report').replaceChildren();$('events').replaceChildren();$('report').hidden=true;$('audit').hidden=true;$('print').hidden=true;$('logout').hidden=!user;
  if(!user){location.replace('./login.html');return;}if(user.uid!==SUPERVISOR){$('status').textContent='Área reservada à conta de acompanhamento.';return;}
  $('audit').hidden=false;watchActivity();const g=generation;
- unsub=onSnapshot(doc(db,'users',IAN,'progresso','portal'),{includeMetadataChanges:true},snap=>{if(g!==generation)return;if(!snap.exists()){$('report').replaceChildren();$('report').hidden=true;$('print').hidden=true;$('status').textContent='Sem progresso disponível.';return;}try{render(snap.data());$('status').textContent=snap.metadata.fromCache?'Dados em cache; aguarda confirmação do servidor.':'Progresso confirmado pelo servidor. Apenas leitura.';}catch(error){$('report').replaceChildren();$('print').hidden=true;$('status').textContent=error.message;}},error=>{if(g!==generation)return;$('report').replaceChildren();$('print').hidden=true;$('status').textContent='Não foi possível ler o progresso: '+error.message;});
+ unsub=onSnapshot(doc(db,'users',IAN,'progresso','portal'),{includeMetadataChanges:true},snap=>{if(g!==generation)return;if(!snap.exists()){$('report').replaceChildren();$('report').hidden=true;$('print').hidden=true;$('status').textContent='Sem progresso disponível.';return;}try{render(snap.data());$('status').textContent=snap.metadata.fromCache?'Dados em cache; aguarda confirmação do servidor.':'Progresso confirmado pelo servidor. Apenas leitura.';}catch(error){$('report').replaceChildren();$('print').hidden=true;$('status').textContent=error.message;}},error=>{if(g===generation){$('report').replaceChildren();$('print').hidden=true;$('status').textContent='Não foi possível ler o progresso: '+error.message;}});
 });
-
-// economia-ajuste-20261123
