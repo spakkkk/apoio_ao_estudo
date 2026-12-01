@@ -1,7 +1,8 @@
 import {enhanceDashboard} from "./dashboard.js";
 import {createAccountBar,enhancePortal} from "./portal-ui.js";
 import {createJournal} from "./activity-journal.js";
-import {enhanceSupervisor} from "./supervisor-ui.js?v=20261118a";
+import {enhanceSupervisor} from "./supervisor-ui.js?v=20261201b";
+import {initUnifiedNavAndResults} from "./unified-nav-results.js?v=20261201b";
 import {initializeApp,getApps,getApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {getFirestore,doc,getDocFromServer,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
@@ -62,5 +63,5 @@ export async function start(){
  onAuthStateChanged(auth,u=>{if(!u||u.uid!==user.uid)location.replace(new URL("login.html",root));});
  document.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target==="_blank"||a.hasAttribute("download"))return;const dest=new URL(a.href,location.href);if(dest.origin!==location.origin||dest.pathname===location.pathname)return;if(pending||running){e.preventDefault();flush().then(()=>location.assign(dest.href)).catch(err=>alert(err.message));}},true);
  const getState=()=>{try{return JSON.parse(localStorage.getItem(key)||"{}");}catch{return blank();}};
- const api={key,queue,flush,supervisor,getState};window.IanCloud=api;enhancePortal(api,bar);enhanceDashboard(api);if(supervisor)enhanceSupervisor();window.dispatchEvent(new Event("ian-study-ready"));return api;
+ const api={key,queue,flush,supervisor,getState};window.IanCloud=api;enhancePortal(api,bar);enhanceDashboard(api);if(supervisor)enhanceSupervisor();initUnifiedNavAndResults();window.dispatchEvent(new Event("ian-study-ready"));return api;
 }
