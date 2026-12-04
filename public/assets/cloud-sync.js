@@ -1,8 +1,8 @@
-import {enhanceDashboard} from "./dashboard.js?v=20261201c";
+import {enhanceDashboard} from "./dashboard.js?v=20261204a";
 import {createAccountBar,enhancePortal} from "./portal-ui.js";
 import {createJournal} from "./activity-journal.js";
-import {enhanceSupervisor} from "./supervisor-ui.js?v=20261201c";
-import {initUnifiedNavAndResults} from "./unified-nav-results.js?v=20261201c";
+import {enhanceSupervisor} from "./supervisor-ui.js?v=20261204a";
+import {initUnifiedNavAndResults} from "./unified-nav-results.js?v=20261204a";
 import {initializeApp,getApps,getApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {getFirestore,doc,getDocFromServer,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
@@ -10,7 +10,9 @@ const config={apiKey:'AIzaSyC7qmpQmNAA1Y5WDmtKvamS1k4k7qcELNI',authDomain:'apoio
 const root=new URL("../",import.meta.url),blank=()=>({read:[],plan:[],history:[],drafts:{}});
 function validate(s){if(!s||!Array.isArray(s.read)||!Array.isArray(s.plan)||!Array.isArray(s.history)||!s.drafts||typeof s.drafts!=="object"||Array.isArray(s.drafts))throw Error("Formato de progresso inválido.");return s;}
 function download(text){const u=URL.createObjectURL(new Blob([text],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download="progresso-conta-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);}
-export async function start(){
+let bootPromise=null;
+export function start(){if(!bootPromise)bootPromise=_start();return bootPromise;}
+async function _start(){
  const app=getApps().length?getApp():initializeApp(config),auth=getAuth(app),db=getFirestore(app);
  const user=await new Promise((resolve,reject)=>{const unsub=onAuthStateChanged(auth,u=>{unsub();resolve(u);},reject);});
  if(!user){location.replace(new URL("login.html",root));await new Promise(()=>{});}

@@ -21,7 +21,6 @@
       <nav class="nav" aria-label="Navegação principal">
         <a href="${R}index.html"><span class="symbol" aria-hidden="true">◫</span>Visão geral</a>
         <a href="${R}index.html#disciplinas"><span class="symbol" aria-hidden="true">▤</span>Disciplinas</a>
-        <a href="#quizzes" id="pt-nav-practice"><span class="symbol" aria-hidden="true">◇</span>Praticar</a>
         <a href="${R}resultados.html"><span class="symbol" aria-hidden="true">▥</span>Os meus resultados</a>
       </nav>
       <div class="navlabel">AS TUAS DISCIPLINAS</div>
@@ -70,12 +69,6 @@
   const progBar = document.getElementById('progress-bar');
   const syncStatus = document.getElementById('firebase-sync-status');
 
-  document.getElementById('pt-nav-practice')?.addEventListener('click', e => {
-    e.preventDefault();
-    activeTab = 'literatura';
-    renderDashboard();
-  });
-
   function getCloudApi() { return window.IanCloud || null; }
   function fmtDuration(sec) {
     const m = Math.floor(sec / 60), s = sec % 60;
@@ -95,7 +88,7 @@
   function loadFromFirebase() {
     const api = getCloudApi();
     if (!api) {
-      if (syncStatus) syncStatus.textContent = 'A ligar ao Firebase… Inicia sessão na tua conta do portal para gravar o progresso.';
+      if (syncStatus) syncStatus.textContent = 'A ligar ao Firebase…';
       return;
     }
     const rootState = (typeof api.getState === 'function' ? api.getState() : null) || {};
@@ -107,7 +100,7 @@
       activityLog: Array.isArray(saved.activityLog) ? saved.activityLog : [],
       shownFinal: !!saved.shownFinal
     };
-    if (syncStatus) syncStatus.textContent = 'Progresso sincronizado com o Firebase (sem gravação local).';
+    if (syncStatus) syncStatus.textContent = 'Progresso sincronizado com o Firebase.';
     renderDashboard();
   }
 
@@ -117,13 +110,17 @@
       if (syncStatus) syncStatus.textContent = 'Sessão Firebase necessária para gravar. Inicia sessão no portal.';
       return false;
     }
-    const rootState = (typeof api.getState === 'function' ? api.getState() : {}) || {};
+    const rootState = (typeof api.getState === 'function' ? api.getState() : {}) || { read: [], plan: [], history: [], drafts: {} };
+    if (!Array.isArray(rootState.read)) rootState.read = [];
+    if (!Array.isArray(rootState.plan)) rootState.plan = [];
+    if (!Array.isArray(rootState.history)) rootState.history = [];
+    if (!rootState.drafts || typeof rootState.drafts !== 'object') rootState.drafts = {};
     rootState[PROGRESS_KEY] = cloudState;
     if (cloudState.activityLog?.length) {
       rootState.lastStudyActivity = cloudState.activityLog[0];
     }
     if (typeof api.queue === 'function') api.queue(rootState);
-    else if (typeof api.save === 'function') api.save(rootState);
+    if (typeof api.flush === 'function') api.flush().catch(() => {});
     if (syncStatus) syncStatus.textContent = 'Progresso guardado no Firebase.';
     return true;
   }
@@ -268,15 +265,19 @@
     const ratio = score / total;
     const passed = ratio >= PASS_RATIO;
     const durationSec = Math.max(1, Math.round((Date.now() - quizStartTime) / 1000));
+    const nowIso = new Date().toISOString();
     const prev = cloudState.passed[currentQuiz.id] || { best: 0, passed: false };
     cloudState.passed[currentQuiz.id] = { best: Math.max(prev.best, score), passed: prev.passed || passed };
     cloudState.history.push({
       quizId: currentQuiz.id,
       title: currentQuiz.title,
+      at: nowIso,
+      date: nowIso,
       score,
+      max: total,
       total,
-      durationSec,
-      date: new Date().toISOString()
+      elapsed: durationSec,
+      durationSec
     });
     pushActivity(`Concluiu ${currentQuiz.title}: ${score}/${total} (${Math.round(ratio * 100)}%) em ${fmtDuration(durationSec)}`);
     saveToFirebase();

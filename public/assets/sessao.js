@@ -1,2 +1,2 @@
-// A autenticação e a gravação são iniciadas por app.js através de cloud-sync.js.
-// Mantido para compatibilidade com as páginas existentes.
+import { start } from './cloud-sync.js?v=20261204a';
+start().catch(err => console.error('Erro ao iniciar sessão Firebase:', err));
