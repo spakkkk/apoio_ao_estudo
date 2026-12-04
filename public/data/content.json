@@ -1,7 +1,7 @@
 {
   "title": "Portal de Apoio ao Estudo",
   "student": "Ian",
-  "updated": "2026-12-01",
+  "updated": "2026-12-04",
   "subjects": [
     {
       "id": "geografia-a",
@@ -26,7 +26,7 @@
       "short": "MA",
       "color": "#d9d0fa",
       "description": "Raciocínio, prática e resolução.",
-      "updated": "2026-11-20",
+      "updated": "2026-12-04",
       "events": [
         {
           "id": "teste-2026-11-24",
@@ -127,6 +127,37 @@
               "title": "10 · Simulado misto: pronto para o teste?",
               "questionCount": 8
             }
+          ]
+        },
+        {
+          "id": "micro-avaliacao-2026-12-07",
+          "type": "Micro-Avaliação",
+          "date": "2026-12-07",
+          "time": "13:15–14:05",
+          "minutes": 50,
+          "title": "Função afim, representação gráfica, zeros e sinal",
+          "path": "disciplinas/matematica-a/micro-avaliacao-2026-12-07/index.html",
+          "pdfPath": "disciplinas/matematica-a/micro-avaliacao-2026-12-07/MatematicaA_Guia_Funcao_Afim.pdf",
+          "progressKey": "mathematics20261207",
+          "sectionCount": 4,
+          "quizCount": 10,
+          "lessonIds": [
+            "ma261207-01",
+            "ma261207-02",
+            "ma261207-03",
+            "ma261207-04"
+          ],
+          "quizIds": [
+            "ma261207-q01",
+            "ma261207-q02",
+            "ma261207-q03",
+            "ma261207-q04",
+            "ma261207-q05",
+            "ma261207-q06",
+            "ma261207-q07",
+            "ma261207-q08",
+            "ma261207-q09",
+            "ma261207-q10"
           ]
         }
       ]
