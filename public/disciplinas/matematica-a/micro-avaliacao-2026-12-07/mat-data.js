@@ -165,3 +165,4 @@ window.MAT_AFIM_CONFIG = {
     }
   ]
 };
+window.MAT_AFIM_CONFIG.quizzes = window.MAT_AFIM_CONFIG.groups.flatMap(g => g.quizzes);
