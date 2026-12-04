@@ -133,7 +133,7 @@ function renderAllIanResults(s,subjects,opened){
    for(const [qid,list] of byQuiz.entries()){
     const sorted=[...list].sort((a,b)=>(Date.parse(b.at??b.date)||0)-(Date.parse(a.at??a.date)||0));
     const last=sorted[0];
-    const best=[...sorted].sort((a,b)=>(b.score/(b.max??b.total||1))-(a.score/(a.max??a.total||1)))[0];
+    const best=[...sorted].sort((a,b)=>(b.score/((b.max??b.total)||1))-(a.score/((a.max??a.total)||1)))[0];
     const bMax=best.max??best.total??0,bPct=bMax?Math.round((best.score/bMax)*100):null;
     const lMax=last.max??last.total??0,lPct=lMax?Math.round((last.score/lMax)*100):null;
     const tr=el('tr',undefined,tbody);
