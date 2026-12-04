@@ -1,7 +1,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
 import {getFirestore,doc,onSnapshot,collection,query,orderBy,limit,startAfter,getDocs} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
-import {initUnifiedNavAndResults} from './unified-nav-results.js?v=20261201c';
+import {initUnifiedNavAndResults} from './unified-nav-results.js?v=20261204b';
 const app=initializeApp({apiKey:'AIzaSyC7qmpQmNAA1Y5WDmtKvamS1k4k7qcELNI',authDomain:'apoio-ao-estudo.firebaseapp.com',projectId:'apoio-ao-estudo',storageBucket:'apoio-ao-estudo.firebasestorage.app',messagingSenderId:'740789054680',appId:'1:740789054680:web:c068304d0b8bbcf96a3bad'}),auth=getAuth(app),db=getFirestore(app),IAN='e8qdr6yFCXYkZco5QZafsswdRkZ2',SUPERVISOR='6X1jNaIZgMNO6CgkMXndkAHiB1m1';
 const $=id=>document.getElementById(id);let unsub=null,unsubActivity=null,generation=0,activityGeneration=0,busy=false,cursor=null,hasMore=false,firstBatch=true;
 const batches=new Map();
@@ -57,19 +57,26 @@ function progress(parent,state,subject,event,records){
  for(const [id,draft] of drafts){const details=el('details',undefined,parent);el('summary',label(subject,id)+' · início '+date(draft.start),details);el('p','Rascunho guardado; não indica presença online.',details);const q=quiz(subject,id);for(const [key,a] of Object.entries(draft.answers||{})){const question=(subject==='filosofia'||subject==='economia-a')?q?.questions?.find(x=>x.id===key):q?.questions?.[Number(key)];el('p',(question?plain(question.question??question.q):'Pergunta '+key)+' — '+answer(question,a),details);}}
  el('h3','Tentativas no progresso atual',parent);const h=(state.history||[]).filter(r=>!quizIds||quizIds.has(r.quizId));if(!h.length)el('p','Sem tentativas guardadas.',parent);[...h].sort((a,b)=>(Date.parse(b.at??b.date)||0)-(Date.parse(a.at??a.date)||0)).forEach(r=>result(parent,r,subject));
 }
-function renderAllIanResults(s,subjects){
+function renderAllIanResults(s,subjects,opened){
  const sec=el('section',undefined,$('report'));sec.id='resultados';sec.className='panel';sec.style.marginTop='1.25rem';
  el('h2','Resultados do Ian — Todos os quizzes por disciplina',sec);
  for(const subject of subjects){
-  for(const e of subject.events||[]){
+  const events=subject.events||[];
+  if(!events.length)continue;
+  const totalAttempts=events.reduce((acc,e)=>{const b=sourceFor(s,subject,e)||{};return acc+(Array.isArray(b.history)?b.history.length:0);},0);
+  const subKey='res-subject:'+subject.id;
+  const subFold=fold(sec,subKey,subject.name,`${events.length} ${events.length===1?'matéria':'matérias'} · ${totalAttempts} ${totalAttempts===1?'tentativa':'tentativas'}`,'ac-subject');
+  subFold.d.open=opened.has(subKey);
+  for(const e of events){
    const bucket=sourceFor(s,subject,e)||{};
    const history=Array.isArray(bucket.history)?bucket.history:[];
    const read=Array.isArray(bucket.read)?bucket.read:[];
-   const box=el('div',undefined,sec);box.style.cssText='border:1px solid #d9e1ee;border-radius:10px;padding:12px;margin:10px 0;';
-   el('h3',`${subject.name} — ${e.title} (${e.date||''})`,box).style.margin='0 0 6px';
-   el('p',`Secções marcadas como revistas: ${read.length}`,box).style.cssText='margin:0 0 6px;font-size:.9rem;font-weight:600;';
-   if(!history.length){el('p','Sem tentativas registadas nesta avaliação.',box).className='muted';continue;}
-   const ul=el('ul',undefined,box);
+   const evKey='res-event:'+subject.id+'/'+e.id;
+   const evFold=fold(subFold.content,evKey,`${e.title} (${e.date||''})`,`${history.length} ${history.length===1?'tentativa':'tentativas'} · ${read.length} secções`,'ac-assessment');
+   evFold.d.open=opened.has(evKey);
+   el('p',`Secções marcadas como revistas: ${read.length}`,evFold.content).style.cssText='margin:0 0 6px;font-size:.9rem;font-weight:600;';
+   if(!history.length){el('p','Sem tentativas registadas nesta matéria.',evFold.content).className='muted';continue;}
+   const ul=el('ul',undefined,evFold.content);
    [...history].sort((a,b)=>(Date.parse(b.at??b.date)||0)-(Date.parse(a.at??a.date)||0)).forEach(a=>{
     const max=a.max??a.total??0,pct=max?Math.round((a.score/max)*100)+'%':'',dt=date(a.at??a.date);
     el('li',`${plain(a.title||label(subject.id,a.quizId))} · ${dt} · ${a.score}/${max}${pct?' ('+pct+')':''} · Tempo: ${fmtSec(a.elapsed??a.durationSec)}`,ul);
@@ -97,7 +104,7 @@ function render(raw){
    progress(assessment.content,sourceFor(s,subject,e),subject.id==='geografia-a'?'geografia':subject.id,e,s.quizRecords?.[e.progressKey||'root']);
   }
  }
- renderAllIanResults(s,subjects);
+ renderAllIanResults(s,subjects,opened);
  if(location.hash==='#resultados')document.getElementById('resultados')?.scrollIntoView({behavior:'smooth'});
 }
 function event(parent,e,savedAt){

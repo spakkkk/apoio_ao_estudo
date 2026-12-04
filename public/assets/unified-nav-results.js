@@ -70,30 +70,37 @@ export function initUnifiedNavAndResults() {
       host.style.marginTop = '1.25rem';
       view.appendChild(host);
     }
-    const groups = [];
-    for (const s of data.subjects || []) {
-      for (const e of s.events || []) {
+    const subjectsHtml = (data.subjects || []).filter(s => (s.events || []).length).map(s => {
+      const totalAttempts = (s.events || []).reduce((acc, e) => {
+        const b = e.progressKey ? (state[e.progressKey] || {}) : state;
+        return acc + (Array.isArray(b.history) ? b.history.length : 0);
+      }, 0);
+      const eventsHtml = (s.events || []).map(e => {
         const bucket = e.progressKey ? (state[e.progressKey] || {}) : state;
-        const history = Array.isArray(bucket.history) ? bucket.history : [];
+        const history = Array.isArray(bucket.history) ? bucket.history.slice().reverse() : [];
         const read = Array.isArray(bucket.read) ? bucket.read : [];
-        groups.push({ subject: s.name, title: e.title, date: e.date || '', readCount: read.length, attempts: history.slice().reverse() });
-      }
-    }
-    host.innerHTML = '<h2>Todos os quizzes e resultados por disciplina</h2>' + groups.map(g => {
-      const list = g.attempts.length
-        ? '<ul>' + g.attempts.map(a => {
-            const max = a.max ?? a.total ?? 0;
-            const pct = max ? Math.round((a.score / max) * 100) + '%' : '';
-            const dt = (a.at || a.date) ? new Date(a.at || a.date).toLocaleString('pt-PT') : '';
-            return `<li><strong>${a.title || a.quizId}</strong> · ${dt} · <strong>${a.score}/${max}</strong> ${pct ? '(' + pct + ')' : ''} · Tempo: ${fmtSec(a.elapsed ?? a.durationSec)}</li>`;
-          }).join('') + '</ul>'
-        : '<p class="muted">Sem tentativas registadas nesta avaliação.</p>';
-      return `<div style="border:1px solid #d9e1ee;border-radius:10px;padding:12px;margin:10px 0;">
-        <h3 style="margin:0 0 6px;">${g.subject} — ${g.title} (${g.date})</h3>
-        <p style="margin:0 0 6px;font-size:.9rem;"><strong>Secções marcadas como revistas:</strong> ${g.readCount}</p>
-        ${list}
-      </div>`;
+        const list = history.length
+          ? '<ul>' + history.map(a => {
+              const max = a.max ?? a.total ?? 0;
+              const pct = max ? Math.round((a.score / max) * 100) + '%' : '';
+              const dt = (a.at || a.date) ? new Date(a.at || a.date).toLocaleString('pt-PT') : '';
+              return `<li><strong>${a.title || a.quizId}</strong> · ${dt} · <strong>${a.score}/${max}</strong> ${pct ? '(' + pct + ')' : ''} · Tempo: ${fmtSec(a.elapsed ?? a.durationSec)}</li>`;
+            }).join('') + '</ul>'
+          : '<p class="muted">Sem tentativas registadas nesta matéria.</p>';
+        return `<details style="border:1px solid #d9e1ee;border-radius:8px;padding:8px 12px;margin:8px 0;">
+          <summary style="cursor:pointer;font-weight:600;">${e.title} (${e.date || ''}) · ${history.length} tentativas · ${read.length} secções</summary>
+          <div style="margin-top:8px;">
+            <p style="margin:0 0 6px;font-size:.9rem;"><strong>Secções marcadas como revistas:</strong> ${read.length}</p>
+            ${list}
+          </div>
+        </details>`;
+      }).join('');
+      return `<details style="border:1px solid #c5d1e6;border-radius:10px;padding:10px 14px;margin:10px 0;">
+        <summary style="cursor:pointer;font-weight:700;font-size:1.05rem;">${s.name} · ${(s.events || []).length} ${(s.events || []).length === 1 ? 'matéria' : 'matérias'} · ${totalAttempts} ${totalAttempts === 1 ? 'tentativa' : 'tentativas'}</summary>
+        <div style="margin-top:8px;">${eventsHtml}</div>
+      </details>`;
     }).join('');
+    host.innerHTML = '<h2>Todos os quizzes e resultados por disciplina</h2>' + subjectsHtml;
   }
 
   let queued = false;
