@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Matemática A · Micro-Avaliação 7 de dezembro · Apoio ao Estudo</title>
+  <link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../assets/style.css">
+  <link rel="stylesheet" href="../../../assets/rebrand.css">
+  <link rel="stylesheet" href="../../../assets/portal-fixes.css">
+  <script src="../../../data/content.js" defer></script>
+  <script src="mat-data.js" defer></script>
+  <script type="module" src="../../../assets/sessao.js"></script>
+</head>
+<body data-page="exam" data-root="../../../" data-subject="matematica-a">
+  <div id="app"></div>
+  <script type="module">
+    import { mountExamEngine } from '../../../assets/exam-engine.js';
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.MAT_AFIM_CONFIG) mountExamEngine(window.MAT_AFIM_CONFIG);
+    });
+  </script>
+</body>
+</html>
