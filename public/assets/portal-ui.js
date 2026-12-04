@@ -39,12 +39,10 @@ export function createAccountBar(){
  if(!document.getElementById("pa-portal-ui-css")){const link=el("link");link.id="pa-portal-ui-css";link.rel="stylesheet";link.href=new URL("portal-ui.css",import.meta.url).href;document.head.append(link);}
  const bar=el("section","pa-account");bar.hidden=true;bar.setAttribute("aria-label","Conta e gravação do estudo");
  const status=el("span","pa-account-status");status.setAttribute("role","status");status.setAttribute("aria-live","polite");status.setAttribute("aria-atomic","true");
- const actions=el("div","pa-account-actions"),menu=el("details","pa-options"),summary=el("summary","btn pa-options-toggle","Opções"),items=el("div","pa-options-items");
- menu.append(summary,items);actions.append(menu);bar.append(status,actions);let retry;
- const button=(text,action)=>{const b=el("button","btn pa-account-button",text);b.type="button";b.onclick=async()=>{menu.open=false;await action();};if(text==="Tentar guardar"){b.textContent="Tentar novamente";b.classList.add("pa-retry");b.hidden=true;retry=b;bar.insertBefore(b,actions);}else if(text==="Exportar cópia"){b.classList.add("pa-export");items.append(b);}else{b.classList.add("pa-signout");actions.append(b);}return b;};
- const message=text=>{const error=/^(Não |Conflito|Dados |Outra janela)/.test(text),busy=/^(A guardar|A carregar|Alterações)/.test(text);bar.dataset.state=error?"error":busy?"busy":"saved";status.textContent=/^(Guardado na conta|Progresso carregado)/.test(text)?"Tudo guardado":text;if(retry)retry.hidden=!error;};
- document.addEventListener("click",e=>{if(!menu.contains(e.target))menu.open=false;});
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&menu.open){menu.open=false;summary.focus();}});
+ const actions=el("div","pa-account-actions");
+ bar.append(status,actions);let retry;
+ const button=(text,action)=>{const b=el("button","btn pa-account-button",text);b.type="button";b.onclick=async()=>{await action();};if(text==="Tentar guardar"){b.textContent="Tentar novamente";b.classList.add("pa-retry");b.hidden=true;retry=b;bar.insertBefore(b,actions);}else{b.classList.add("pa-signout");actions.append(b);}return b;};
+ const message=text=>{const error=/^(Não |Conflito|Dados |Outra janela|Erro )/.test(text),busy=/^(A guardar|A carregar|Alterações)/.test(text);bar.dataset.state=error?"error":busy?"busy":"saved";status.textContent=/^(Guardado na conta|Progresso carregado)/.test(text)?"Tudo guardado":text;if(retry)retry.hidden=!error;};
  return {bar,message,button};
 }
 export function enhancePortal(api,bar){
@@ -74,7 +72,7 @@ export function enhancePortal(api,bar){
    const key="assessment:"+subject.id+"/"+event.id,done=checks[key]===true;
    if(!card.dataset.paAssessment){
     card.dataset.paAssessment="1";const pill=card.querySelector(".pill"),head=el("div","pa-assessment-head"),label=el("label","pa-completion"),input=el("input"),text=el("span","pa-completion-text");input.type="checkbox";input.setAttribute("aria-label","Concluída: "+event.title);label.append(input,text);if(pill){pill.before(head);head.append(pill);}else card.prepend(head);head.append(label);
-    input.onchange=async()=>{input.disabled=true;const next={...(api.getTopicChecks()||{})};if(input.checked)next[key]=true;else delete next[key];try{api.setTopicChecks(next);schedule();await api.flush();}catch(error){alert("A marcação ainda não foi confirmada na conta. Usa Tentar novamente ou exporta uma cópia. "+error.message);}finally{input.disabled=false;schedule();}};
+    input.onchange=async()=>{input.disabled=true;const next={...(api.getTopicChecks()||{})};if(input.checked)next[key]=true;else delete next[key];try{api.setTopicChecks(next);schedule();await api.flush();}catch(error){alert("A marcação ainda não foi confirmada na nuvem. "+error.message);}finally{input.disabled=false;schedule();}};
     const preparation=el("div","pa-preparation");preparation.append(el("p","pa-preparation-text"),el("progress","pa-preparation-progress"));const title=card.querySelector("h2");if(title)title.after(preparation);else card.append(preparation);
    }
    const input=card.querySelector(".pa-completion input"),text=card.querySelector(".pa-completion-text");if(input.checked!==done)input.checked=done;if(text.textContent!==(done?"Concluída":"Marcar como concluída"))text.textContent=done?"Concluída":"Marcar como concluída";card.classList.toggle("pa-assessment-done",done);
