@@ -41,7 +41,6 @@ export function initUnifiedNavAndResults() {
          <nav class="nav" aria-label="Acompanhar o Ian">
            <a href="${ROOT}acompanhamento.html#report"><span class="symbol" aria-hidden="true">◉</span>Resumo do Ian</a>
            <a href="${ROOT}acompanhamento.html#audit"><span class="symbol" aria-hidden="true">◷</span>Atividade do Ian</a>
-           <a href="${ROOT}acompanhamento.html#resultados"><span class="symbol" aria-hidden="true">▥</span>Resultados do Ian</a>
          </nav>`
       : '';
 
