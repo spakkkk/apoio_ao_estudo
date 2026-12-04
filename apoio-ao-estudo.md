@@ -1,0 +1,134 @@
+---
+name: apoio-ao-estudo-master
+description: Protocolo único para preparar materiais do 10.º ano, integrar novas avaliações no portal spakkkk/apoio_ao_estudo, validar as duas contas (Pai e Ian) e publicar no Firebase Hosting sem percalços.
+---
+
+# SKILL ÚNICA — Portal «Apoio ao Estudo | Ian» (`spakkkk/apoio_ao_estudo`)
+
+Usar sempre que o utilizador pedir para criar/rever materiais de estudo, adicionar um novo teste ou disciplina, ajustar a interface ou publicar alterações em `https://apoio-ao-estudo.web.app/`.
+
+---
+
+## 1. Regras obrigatórias de conteúdo (10.º ano)
+
+1. **Idioma e rigor:** escrever em português de Portugal (em Inglês, usar inglês nas perguntas e exemplos quando o objetivo exigir). Usar fontes portuguesas oficiais/institucionais (DGE, IAVE, INE, Banco de Portugal, `estudoemcasaapoia.dge.mec.pt`).
+2. **Alinhamento com objetivos:** cruzar cada objetivo da avaliação com os blocos de estudo e com os quizzes. Assinalar explicitamente qualquer lacuna sem inventar objetivos.
+3. **Separação PDF vs. Quizzes:**
+   - **PDF de estudo:** contém apenas matéria completa, algoritmos de raciocínio, exemplos resolvidos, esquemas, tabelas e caixas «Li, compreendi e consigo explicar sem consultar». Nunca incluir quizzes nem grelhas de respostas no PDF.
+   - **Quizzes online:** existem apenas no portal, no formato de `exam-engine.js` (10 por defeito, ou o número pedido por bloco, ex.: 10 de Educação Literária + 10 de Gramática), sempre com feedback explicativo.
+
+---
+
+## 2. Regras obrigatórias de arquitetura (`spakkkk/apoio_ao_estudo`)
+
+1. **Inspeção real antes de editar:** verificar sempre os ficheiros atuais na branch `main` de `spakkkk/apoio_ao_estudo` antes de propor ou aplicar alterações.
+2. **Progresso sempre no Firebase:** nunca guardar progresso apenas em `localStorage`. Usar sempre `window.IanCloud` através de `public/assets/sessao.js` e `public/assets/exam-engine.js`.
+3. **Barra lateral única e persistente:** nunca criar barra lateral própria. `public/assets/unified-nav-results.js` (carregado via `cloud-sync.js` e `acompanhamento.js`) é a fonte única em todas as páginas:
+   - **Conta do Pai (`6X1jNaIZgMNO6CgkMXndkAHiB1m1`):** ÁREA DE ESTUDO (Visão geral, Disciplinas — sem «Os meus resultados»); ACOMPANHAR O IAN (Resumo do Ian, Atividade do Ian, Resultados do Ian); AS TUAS DISCIPLINAS (6 disciplinas).
+   - **Conta do Ian:** ÁREA DE ESTUDO (Visão geral, Disciplinas, Os meus resultados); AS TUAS DISCIPLINAS (6 disciplinas).
+4. **Esquema normalizado de tentativas no Firebase:**
+   ```json
+   {
+     "quizId": "q1",
+     "title": "Título do Quiz",
+     "at": "2026-12-10T09:15:00.000Z",
+     "score": 8,
+     "max": 10,
+     "elapsed": 145
+   }
+   ```
+5. **Auto-conclusão e contadores:** qualquer avaliação com `date` (`YYYY-MM-DD`) é concluída automaticamente **2 dias após a data do teste** (`completion-progress.js`, `dashboard.js`, `acompanhamento.js`). Os cartões principais mostram apenas matérias pendentes; todo o histórico permanece visível em `resultados.html` (Ian) e `acompanhamento.html#resultados` (Pai).
+
+---
+
+## 3. Como integrar uma nova matéria / teste (3 passos)
+
+### Passo 1 — Criar a pasta da avaliação e o `index.html` mínimo
+Criar `public/disciplinas/<disciplina>/<id-avaliacao>/index.html` (e colocar o PDF de estudo na mesma pasta), usando `sessao.js` e `exam-engine.js`:
+
+```html
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><Disciplina> · <Título> · Apoio ao Estudo</title>
+  <link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../assets/style.css">
+  <link rel="stylesheet" href="../../../assets/rebrand.css">
+  <link rel="stylesheet" href="../../../assets/portal-fixes.css">
+  <script src="../../../data/content.js" defer></script>
+  <script type="module" src="../../../assets/sessao.js"></script>
+</head>
+<body data-page="exam" data-root="../../../" data-subject="<disciplina>">
+  <div id="app"></div>
+  <script type="module">
+    import { mountExamEngine } from '../../../assets/exam-engine.js';
+    mountExamEngine({
+      progressKey: '<chaveUnica>',
+      subjectName: '<Disciplina>',
+      title: '<Título do Teste>',
+      subtitle: '<10.º ano · Data e duração>',
+      pdfPath: '<Guia.pdf>',
+      lessons: [
+        { id: '<id-1>', title: '1 · <Título da secção>', html: '<p>Conteúdo estruturado, lógica e exemplos.</p>' }
+      ],
+      groups: [
+        {
+          id: '<grupo-1>',
+          label: '<Nome do grupo de quizzes>',
+          quizzes: [
+            {
+              id: '<quiz-1>',
+              title: '<Título do quiz>',
+              questions: [
+                { q: '<Enunciado>', options: ['A', 'B', 'C', 'D'], answer: 0, explanation: '<Explicação>' }
+              ]
+            }
+          ]
+        }
+      ]
+    });
+  </script>
+</body>
+</html>
+```
+
+### Passo 2 — Registar no catálogo (`content.json` e `content.js`)
+Adicionar o evento ao array `events` da disciplina em `public/data/content.json` e `public/data/content.js`, com `progressKey`, `lessonIds` e `quizIds` exatamente iguais aos de `mountExamEngine`:
+
+```json
+{
+  "id": "teste-2026-12-10",
+  "type": "Teste",
+  "title": "<Título do Teste>",
+  "date": "2026-12-10",
+  "time": "09:15–10:05",
+  "minutes": 50,
+  "path": "disciplinas/<disciplina>/teste-2026-12-10/index.html",
+  "pdfPath": "disciplinas/<disciplina>/teste-2026-12-10/<Guia.pdf>",
+  "progressKey": "<chaveUnica>",
+  "lessonIds": ["<id-1>"],
+  "quizIds": ["<quiz-1>"]
+}
+```
+
+### Passo 3 — Entrega, validação e publicação
+- **Fluxo principal (GitHub direto):** agrupar alterações num commit em inglês iniciado por `pa-est:` na branch `main` (pedindo confirmação antes de enviar).
+- **No computador local do utilizador (após `Pull origin` no GitHub Desktop):**
+  ```bash
+  node tools/validate-portal.mjs
+  node tools/test-completion.mjs
+  firebase deploy --only hosting
+  ```
+- **Fluxo alternativo (apenas se o GitHub não estiver acessível):** entregar um único ZIP pronto a extrair na raiz do projeto, com PDFs de estudo incluídos e sem PDFs de quizzes.
+
+---
+
+## 4. Checklist de validação pós-deploy (ambas as contas)
+
+- [ ] `node tools/validate-portal.mjs` e `node tools/test-completion.mjs` passam sem erros.
+- [ ] **Barra lateral idêntica** em todas as páginas (`index.html`, disciplina, teste, `resultados.html` e `acompanhamento.html`).
+- [ ] **Conta do Ian:** contadores mostram apenas matérias pendentes; `resultados.html` lista todas as disciplinas, secções revistas, tentativas, classificações e tempos; PDF abre e não contém quizzes.
+- [ ] **Conta do Pai (`acompanhamento.html`):** `#resultados` mostra todas as tentativas e tempos do Ian; `#audit` destaca ações reais de estudo (não «Abriu uma página do portal»).
+- [ ] **Sincronização Firebase:** marcar uma secção ou concluir um quiz, recarregar a página (`Ctrl+Shift+R`) e confirmar que o progresso persiste.
