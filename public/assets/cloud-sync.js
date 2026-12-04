@@ -2,7 +2,7 @@ import {enhanceDashboard} from "./dashboard.js?v=20261204a";
 import {createAccountBar,enhancePortal} from "./portal-ui.js";
 import {createJournal} from "./activity-journal.js";
 import {enhanceSupervisor} from "./supervisor-ui.js?v=20261204a";
-import {initUnifiedNavAndResults} from "./unified-nav-results.js?v=20261204a";
+import {initUnifiedNavAndResults} from "./unified-nav-results.js?v=20261204b";
 import {initializeApp,getApps,getApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {getFirestore,doc,getDocFromServer,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
@@ -11,8 +11,10 @@ const config={apiKey:'AIzaSyC7qmpQmNAA1Y5WDmtKvamS1k4k7qcELNI',authDomain:'apoio
 const root=new URL("../",import.meta.url),blank=()=>({read:[],plan:[],history:[],drafts:{}});
 function validate(s){if(!s||!Array.isArray(s.read)||!Array.isArray(s.plan)||!Array.isArray(s.history)||!s.drafts||typeof s.drafts!=="object"||Array.isArray(s.drafts))return blank();return s;}
 
-let bootPromise=null;
-export function start(){if(!bootPromise)bootPromise=_start();return bootPromise;}
+export function start(){
+  if(!window.__PA_CLOUD_BOOT__)window.__PA_CLOUD_BOOT__=_start();
+  return window.__PA_CLOUD_BOOT__;
+}
 
 async function _start(){
   const app=getApps().length?getApp():initializeApp(config),auth=getAuth(app),db=getFirestore(app);
@@ -25,7 +27,9 @@ async function _start(){
   localStorage.removeItem(pendingKey);
 
   let pending=null,running=null,timeout=null,journal=null,currentState=blank();
+  document.querySelectorAll('[data-pa-account-bar]').forEach(n=>n.remove());
   const {bar,message,button}=createAccountBar();
+  bar.dataset.paAccountBar='1';
   button("Sincronizar",()=>flush().catch(e=>message("Erro ao guardar: "+e.message)));
   button("Terminar sessão",async()=>{try{await flush();await signOut(auth);}catch(e){alert("A sessão não foi terminada: "+e.message);}});
   document.body.prepend(bar);
