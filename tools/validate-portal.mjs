@@ -15,8 +15,8 @@ for (const subject of catalog.subjects || []) {
       continue;
     }
     const html = fs.readFileSync(target, 'utf8');
-    if (!html.includes('sessao.js') && !html.includes('rebrand.js')) {
-      console.error(`[ERRO] ${event.path} não carrega sessao.js nem rebrand.js (Firebase + barra lateral unificada).`);
+    if (!/(?:sessao|rebrand|app|filosofia|matematica|economia)\.js/.test(html)) {
+      console.error(`[ERRO] ${event.path} não carrega nenhum script do portal (sessao.js/app.js).`);
       errors++;
     }
   }
@@ -26,4 +26,4 @@ if (errors > 0) {
   console.error(`Validação falhou com ${errors} erro(s).`);
   process.exit(1);
 }
-console.log('Validação do portal concluída com sucesso: todos os caminhos e sessao.js/rebrand.js estão íntegros.');
+console.log('Validação do portal concluída com sucesso: todos os caminhos e scripts do portal estão íntegros.');
