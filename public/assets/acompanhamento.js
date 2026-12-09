@@ -1,14 +1,19 @@
 import {initializeApp,getApps,getApp} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
-import {getFirestore,doc,onSnapshot,collection,query,orderBy,limit,startAfter,getDocs} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
-import {initUnifiedNavAndResults} from './unified-nav-results.js?v=20261204b';
+import {getFirestore,doc,onSnapshot,collection,query,orderBy,limit,startAfter,getDocs,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
+import {initUnifiedNavAndResults} from './unified-nav-results.js?v=20261209b';
 
 const $=id=>document.getElementById(id);
 try {
 const cfg={apiKey:'AIzaSyC7qmpQmNAA1Y5WDmtKvamS1k4k7qcELNI',authDomain:'apoio-ao-estudo.firebaseapp.com',projectId:'apoio-ao-estudo',storageBucket:'apoio-ao-estudo.firebasestorage.app',messagingSenderId:'740789054680',appId:'1:740789054680:web:c068304d0b8bbcf96a3bad'};
 const app=getApps().length?getApp():initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),IAN='e8qdr6yFCXYkZco5QZafsswdRkZ2',SUPERVISOR='6X1jNaIZgMNO6CgkMXndkAHiB1m1';
-let unsub=null,unsubActivity=null,generation=0,activityGeneration=0,busy=false,cursor=null,hasMore=false,firstBatch=true,activityFilter='all';
+let unsub=null,unsubActivity=null,unsubGrades=null,generation=0,activityGeneration=0,busy=false,cursor=null,hasMore=false,firstBatch=true,activityFilter='all';
 const batches=new Map();
+
+const DEFAULT_TYPES=['Prova Comum','Micro-avaliação','Teste','Teste (LEI)','Teste (CO)'];
+const PERIODS=['1.º Período','2.º Período','3.º Período'];
+let gradesData={types:[...DEFAULT_TYPES],entries:[]};
+let gradeFilterSubject='all',gradeFilterPeriod='all';
 
 const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./acompanhamento-folds.css?v=20261204d',import.meta.url).href;document.head.append(css);
 initUnifiedNavAndResults();
@@ -20,6 +25,18 @@ const fmtSec=sec=>{const n=Number(sec);if(!Number.isFinite(n))return '—';const
 const isAutoDone=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return false;const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),ev=Date.parse(d+'T00:00:00Z');return Number.isFinite(ev)&&(t-ev)>=2*86400000;};
 const daysUntil=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return null;const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),ev=Date.parse(d+'T00:00:00Z');return Number.isFinite(ev)?Math.round((ev-t)/86400000):null;};
 const badgeClass=pct=>pct===null?'ac-badge ac-badge-neutral':pct>=75?'ac-badge ac-badge-ok':pct>=50?'ac-badge ac-badge-mid':'ac-badge ac-badge-low';
+const gradeBadgeClass=val=>val===null?'ac-badge ac-badge-neutral':val>=14?'ac-badge ac-badge-ok':val>=10?'ac-badge ac-badge-mid':'ac-badge ac-badge-low';
+
+function weightedAvg(list){
+ let sum=0,wSum=0;
+ for(const item of list){
+  const score=Number(item.score);
+  const w=Number(item.weight);
+  const weight=Number.isFinite(w)&&w>0?w:1;
+  if(Number.isFinite(score)){sum+=score*weight;wSum+=weight;}
+ }
+ return wSum>0?sum/wSum:null;
+}
 
 const data=subject=>subject==='economia-a'?window.ECONOMIA_DATA:subject==='filosofia'?window.FILOSOFIA_DATA:subject==='portugues'?window.PORTUGUES_DATA:subject==='matematica-a'?window.MAT_AFIM_CONFIG:subject==='geografia'||subject==='geografia-a'?window.PORTAL_DATA:null;
 const subjectName=s=>s==='geografia'?'Geografia A':window.PORTAL_DATA?.subjects?.find(x=>x.id===s)?.name||'Portal';
@@ -37,6 +54,181 @@ function fold(parent,key,title,statusHtml,cls){
  if(statusHtml){const st=el('span',undefined,copy,'ac-fold-status');st.innerHTML=statusHtml;}
  const content=el('div',undefined,d,'ac-fold-body');
  return {d,content};
+}
+
+async function saveGrades(nextData){
+ gradesData=nextData;
+ const st=$('grades-status');
+ if(st)st.textContent='A guardar na nuvem…';
+ try{
+  await setDoc(doc(db,'users',SUPERVISOR,'progresso','notas'),{schema:1,types:gradesData.types,entries:gradesData.entries,updatedAt:serverTimestamp()});
+  if(st)st.textContent='Notas sincronizadas com a nuvem.';
+ }catch(e){
+  if(st)st.textContent='Erro ao guardar notas: '+e.message;
+ }
+}
+
+function renderGrades(){
+ const host=$('grades-app');
+ if(!host)return;
+ host.replaceChildren();
+ const subjects=window.PORTAL_DATA?.subjects||[];
+ const types=[...new Set([...DEFAULT_TYPES,...(gradesData.types||[])])];
+ const entries=Array.isArray(gradesData.entries)?gradesData.entries:[];
+
+ const form=el('form',undefined,host,'ac-grades-form');
+ const mkField=(lbl,ctrl)=>{const w=el('label',undefined,form,'ac-grades-field');el('span',lbl,w);w.append(ctrl);return ctrl;};
+
+ const selSubj=document.createElement('select');
+ subjects.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;selSubj.append(o);});
+ mkField('Disciplina',selSubj);
+
+ const selPeriod=document.createElement('select');
+ PERIODS.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;selPeriod.append(o);});
+ mkField('Período',selPeriod);
+
+ const selType=document.createElement('select');
+ types.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;selType.append(o);});
+ mkField('Tipo de avaliação',selType);
+
+ const inpScore=document.createElement('input');
+ inpScore.type='number';inpScore.min='0';inpScore.max='20';inpScore.step='0.1';inpScore.required=true;inpScore.placeholder='Ex.: 16,5';
+ mkField('Nota (0 a 20)',inpScore);
+
+ const inpWeight=document.createElement('input');
+ inpWeight.type='number';inpWeight.min='0.1';inpWeight.max='100';inpWeight.step='0.1';inpWeight.required=true;inpWeight.value='1';inpWeight.placeholder='Ex.: 1 ou 35';
+ mkField('Peso (ex.: 1 ou %)',inpWeight);
+
+ const inpDate=document.createElement('input');
+ inpDate.type='date';inpDate.value=new Date().toISOString().slice(0,10);
+ mkField('Data',inpDate);
+
+ const inpNote=document.createElement('input');
+ inpNote.type='text';inpNote.maxLength=80;inpNote.placeholder='Opcional (ex.: Função afim)';
+ mkField('Observação',inpNote);
+
+ const act=el('div',undefined,form,'ac-grades-actions');
+ const btnAdd=el('button','Adicionar nota',act,'btn primary');btnAdd.type='submit';
+
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const val=Number(String(inpScore.value).replace(',','.'));
+  const wVal=Number(String(inpWeight.value).replace(',','.'));
+  if(!Number.isFinite(val)||val<0||val>20)return;
+  const weight=Number.isFinite(wVal)&&wVal>0?Math.round(wVal*100)/100:1;
+  const item={id:'g-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),subject:selSubj.value,period:selPeriod.value,type:selType.value,score:Math.round(val*10)/10,weight,date:inpDate.value||'',note:inpNote.value.trim()};
+  await saveGrades({types,entries:[item,...entries]});
+  renderGrades();
+ };
+
+ const typesBar=el('div',undefined,host,'ac-types-bar');
+ el('strong','Tipos de teste:',typesBar);
+ types.forEach(t=>{
+  const chip=el('span',t,typesBar,'ac-type-chip');
+  if(!DEFAULT_TYPES.includes(t)){
+   const rm=el('button','×',chip);rm.type='button';rm.title='Remover tipo';
+   rm.onclick=async()=>{await saveGrades({types:types.filter(x=>x!==t),entries});renderGrades();};
+  }
+ });
+ const inpNewType=document.createElement('input');inpNewType.type='text';inpNewType.placeholder='Novo tipo (ex.: Trabalho, Oral)…';inpNewType.maxLength=40;
+ typesBar.append(inpNewType);
+ const btnType=el('button','+ Adicionar tipo',typesBar,'btn');btnType.type='button';
+ btnType.onclick=async()=>{
+  const v=inpNewType.value.trim();
+  if(!v||types.some(x=>x.toLowerCase()===v.toLowerCase()))return;
+  await saveGrades({types:[...types,v],entries});
+  renderGrades();
+ };
+
+ el('h3','Média ponderada por disciplina e período',host);
+ const summary=el('div',undefined,host,'ac-grades-summary');
+ subjects.forEach(s=>{
+  const subEntries=entries.filter(e=>e.subject===s.id);
+  const allAvg=weightedAvg(subEntries);
+  const card=el('div',undefined,summary,'ac-grade-card');
+  const h=el('h3',undefined,card);
+  el('span',s.name,h);
+  const badge=el('span',allAvg!==null?`Global ${allAvg.toFixed(1)}`:'Sem notas',h,gradeBadgeClass(allAvg));
+  badge.title='Média ponderada global da disciplina';
+  const pGrid=el('div',undefined,card,'ac-grade-periods');
+  PERIODS.forEach(p=>{
+   const pe=subEntries.filter(e=>e.period===p);
+   const pAvg=weightedAvg(pe);
+   const box=el('div',undefined,pGrid,'ac-grade-period');
+   el('small',p.replace(' Período',' P.'),box);
+   el('strong',pAvg!==null?pAvg.toFixed(1):'—',box);
+   el('small',pe.length?`${pe.length} ${pe.length===1?'nota':'notas'}`:'0 notas',box);
+  });
+ });
+
+ const fBar=el('div',undefined,host,'ac-grades-filters');
+ el('strong','Registos de notas:',fBar);
+ const fSubj=document.createElement('select');
+ fSubj.innerHTML='<option value="all">Todas as disciplinas</option>'+subjects.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+ fSubj.value=gradeFilterSubject;
+ fSubj.onchange=()=>{gradeFilterSubject=fSubj.value;renderGrades();};
+ fBar.append(fSubj);
+
+ const fPer=document.createElement('select');
+ fPer.innerHTML='<option value="all">Todos os períodos</option>'+PERIODS.map(p=>`<option value="${p}">${p}</option>`).join('');
+ fPer.value=gradeFilterPeriod;
+ fPer.onchange=()=>{gradeFilterPeriod=fPer.value;renderGrades();};
+ fBar.append(fPer);
+
+ const filtered=entries.filter(e=>(gradeFilterSubject==='all'||e.subject===gradeFilterSubject)&&(gradeFilterPeriod==='all'||e.period===gradeFilterPeriod));
+ if(!filtered.length){el('p','Ainda sem notas registadas neste filtro.',host,'muted');return;}
+
+ const wrap=el('div',undefined,host,'ac-table-wrap');
+ const table=el('table',undefined,wrap,'ac-table');
+ table.innerHTML='<thead><tr><th>Data</th><th>Disciplina</th><th>Período</th><th>Tipo</th><th>Nota</th><th>Peso</th><th>Obs.</th><th></th></tr></thead><tbody></tbody>';
+ const tbody=table.querySelector('tbody');
+ filtered.forEach(item=>{
+  const tr=el('tr',undefined,tbody);
+  el('td',item.date?item.date.split('-').reverse().join('/'):'—',tr);
+  el('td',subjectName(item.subject),tr);
+  el('td',item.period,tr);
+  el('td',item.type,tr);
+  const tdScore=el('td',undefined,tr);
+  el('span',Number(item.score).toFixed(1),tdScore,gradeBadgeClass(Number(item.score)));
+  const tdWeight=el('td',undefined,tr);
+  const wInput=document.createElement('input');
+  wInput.type='number';wInput.min='0.1';wInput.max='100';wInput.step='0.1';
+  wInput.className='ac-weight-input';
+  wInput.value=String(Number.isFinite(Number(item.weight))&&Number(item.weight)>0?Number(item.weight):1);
+  wInput.title='Altera o peso desta nota para a média';
+  wInput.onchange=async()=>{
+   const nw=Number(String(wInput.value).replace(',','.'));
+   if(!Number.isFinite(nw)||nw<=0){wInput.value=String(item.weight||1);return;}
+   const updated=entries.map(x=>x.id===item.id?{...x,weight:Math.round(nw*100)/100}:x);
+   await saveGrades({types,entries:updated});
+   renderGrades();
+  };
+  tdWeight.append(wInput);
+  el('td',item.note||'—',tr);
+  const tdAct=el('td',undefined,tr);
+  const del=el('button','Apagar',tdAct,'btn ac-btn-danger');del.type='button';
+  del.onclick=async()=>{await saveGrades({types,entries:entries.filter(x=>x.id!==item.id)});renderGrades();};
+ });
+}
+
+function watchGrades(){
+ unsubGrades?.();
+ const g=generation;
+ $('grades-status').textContent='A carregar notas…';
+ unsubGrades=onSnapshot(doc(db,'users',SUPERVISOR,'progresso','notas'),{includeMetadataChanges:true},snap=>{
+  if(g!==generation)return;
+  if(snap.exists()){
+   const d=snap.data();
+   gradesData={types:Array.isArray(d.types)?d.types:[...DEFAULT_TYPES],entries:Array.isArray(d.entries)?d.entries:[]};
+   $('grades-status').textContent='Notas sincronizadas com a nuvem.';
+  }else{
+   gradesData={types:[...DEFAULT_TYPES],entries:[]};
+   $('grades-status').textContent='Pronto para registar a primeira nota.';
+  }
+  renderGrades();
+ },error=>{
+  if(g===generation)$('grades-status').textContent='Não foi possível ler as notas: '+error.message;
+ });
 }
 
 function renderKpis(s,subjects,raw){
@@ -235,9 +427,9 @@ $('refresh').onclick=()=>watchActivity();$('more').onclick=()=>loadMore();
 let printState=[];$('print').onclick=()=>{printState=[...document.querySelectorAll('details')].map(d=>[d,d.open]);printState.forEach(([d])=>d.open=true);window.print();};window.addEventListener('afterprint',()=>{printState.forEach(([d,open])=>{if(d.isConnected)d.open=open;});printState=[];});
 $('logout').onclick=async()=>{try{await signOut(auth);location.replace('./login.html');}catch{$('status').textContent='Não foi possível terminar a sessão.';}};
 onAuthStateChanged(auth,user=>{
- generation++;activityGeneration++;unsub?.();unsub=null;unsubActivity?.();unsubActivity=null;batches.clear();cursor=null;busy=false;$('more').disabled=false;$('report').replaceChildren();$('events').replaceChildren();$('report').hidden=true;$('audit').hidden=true;$('print').hidden=true;$('logout').hidden=!user;
+ generation++;activityGeneration++;unsub?.();unsub=null;unsubActivity?.();unsubActivity=null;unsubGrades?.();unsubGrades=null;batches.clear();cursor=null;busy=false;$('more').disabled=false;$('report').replaceChildren();$('events').replaceChildren();$('report').hidden=true;$('audit').hidden=true;$('grades-section').hidden=true;$('print').hidden=true;$('logout').hidden=!user;
  if(!user){location.replace('./login.html');return;}if(user.uid!==SUPERVISOR){$('status').textContent='Área reservada à conta de acompanhamento.';return;}
- $('audit').hidden=false;watchActivity();const g=generation;
+ $('audit').hidden=false;$('grades-section').hidden=false;watchActivity();watchGrades();const g=generation;
  unsub=onSnapshot(doc(db,'users',IAN,'progresso','portal'),{includeMetadataChanges:true},snap=>{if(g!==generation)return;if(!snap.exists()){$('report').replaceChildren();$('report').hidden=true;$('print').hidden=true;$('status').textContent='Sem progresso disponível.';return;}try{render(snap.data());$('status').textContent='Progresso sincronizado com a nuvem (apenas leitura).';}catch(error){$('report').replaceChildren();$('print').hidden=true;$('status').textContent=error.message;}},error=>{if(g===generation){$('report').replaceChildren();$('print').hidden=true;$('status').textContent='Não foi possível ler o progresso: '+error.message;}});
 });
 } catch (err) {
