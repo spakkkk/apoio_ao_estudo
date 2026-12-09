@@ -9,13 +9,20 @@ function render(){pending=false;const view=document.getElementById('view');if(!v
  if(document.body.dataset.page==='home'){
   const greeting=[...view.querySelectorAll('.welcome p')].find(p=>p.textContent.includes('Um pouco de foco hoje'));
   if(greeting){let note=view.querySelector('.pa-ian-motivation');if(!note){note=document.createElement('p');note.className='pa-ian-motivation';note.style.cssText='margin-top:10px;max-width:760px;font-size:13px;line-height:1.7;color:#294737;font-weight:600';greeting.after(note);}text(note,'Sacrifica umas horas do teu presente para teres um futuro melhor e promissor! És capaz de tudo!');}
-  // Sync homepage "Quizzes realizados" counter with 48h auto-done rule
-  const data=window.PORTAL_DATA,api=window.IanCloud;
-  if(data&&api&&typeof api.getState==='function'){
-   const s=api.getState()||{};
-   let qDone=0,qTotal=0;
-   for(const sub of data.subjects||[]){
-    for(const e of sub.events||[]){
+  // Sync homepage "Quizzes realizados" counter with 48h auto-done rule (both Ian & Pai homepages)
+  const quizStat=[...view.querySelectorAll('.stat')].find(el=>el.textContent.includes('Quizzes realizados'));
+  if(quizStat){
+   const strong=quizStat.querySelector('strong');
+   const data=window.PORTAL_DATA;
+   const allEvents=(data?.subjects||[]).flatMap(sub=>(sub.events||[]).map(e=>({sub,e})));
+   const allAutoDone=allEvents.length>0&&allEvents.every(({e})=>isAutoDone(e.date));
+   if(strong&&(allAutoDone||quizStat.textContent.includes('Sem quizzes pendentes'))){
+    const m=strong.textContent.trim().match(/^(\d+)\s*\/\s*(\d+)$/);
+    if(m&&m[1]!==m[2])text(strong,`${m[2]}/${m[2]}`);
+   }else if(strong&&data&&window.IanCloud&&typeof window.IanCloud.getState==='function'){
+    const s=window.IanCloud.getState()||{};
+    let qDone=0,qTotal=0;
+    for(const {sub,e} of allEvents){
      const done=s.topicChecks?.['assessment:'+sub.id+'/'+e.id]===true||isAutoDone(e.date);
      const qIds=Array.isArray(e.quizIds)?e.quizIds:[];
      const total=qIds.length||e.quizCount||0;
@@ -27,11 +34,7 @@ function render(){pending=false;const view=document.getElementById('view');if(!v
       qDone+=qIds.length?qIds.filter(id=>doneSet.has(id)).length:Math.min(total,doneSet.size);
      }
     }
-   }
-   const quizStat=[...view.querySelectorAll('.stat')].find(el=>el.textContent.includes('Quizzes realizados'));
-   if(quizStat&&qTotal>0){
-    const strong=quizStat.querySelector('strong');
-    if(strong)text(strong,`${qDone}/${qTotal}`);
+    if(qTotal>0)text(strong,`${qDone}/${qTotal}`);
    }
   }
  }
