@@ -15,7 +15,7 @@ Usar sempre que o utilizador pedir para criar/rever materiais de estudo, adicion
 2. **Alinhamento com objetivos:** cruzar cada objetivo da avaliação com os blocos de estudo e com os quizzes. Assinalar explicitamente qualquer lacuna sem inventar objetivos.
 3. **Separação PDF vs. Quizzes:**
    - **PDF de estudo:** contém apenas matéria completa, algoritmos de raciocínio, exemplos resolvidos, esquemas, tabelas e caixas «Li, compreendi e consigo explicar sem consultar». Nunca incluir quizzes nem grelhas de respostas no PDF.
-   - **Quizzes online:** existem apenas no portal, no formato de `exam-engine.js` (10 por defeito, ou o número pedido por bloco, ex.: 10 de Educação Literária + 10 de Gramática), sempre com feedback explicativo.
+   - **Quizzes online:** existem apenas no portal, no formato de `exam-engine.js`, com um **mínimo obrigatório de 30 quizzes por matéria/objetivo**, contendo **10 perguntas por quiz** (total mínimo de 300 perguntas por matéria/objetivo), sempre com feedback explicativo detalhado em cada questão.
 4. **Leitura visual e escaneável na «Matéria de Estudo» (`lessons`):** nunca apresentar os blocos de estudo como paredes de texto ou listas corridas densas. Estruturar sempre cada secção em **cartões temáticos**, **grelhas lado a lado** (2–3 colunas responsivas), **tabelas comparativas limpas**, **caixas de destaque** para definições/fórmulas e um **guia rápido «Como responder no teste»**, mantendo toda a informação essencial sem emojis nem ruído visual.
 
 ---
@@ -23,10 +23,10 @@ Usar sempre que o utilizador pedir para criar/rever materiais de estudo, adicion
 ## 2. Regras obrigatórias de arquitetura (`spakkkk/apoio_ao_estudo`)
 
 1. **Inspeção real antes de editar:** verificar sempre os ficheiros atuais na branch `main` de `spakkkk/apoio_ao_estudo` antes de propor ou aplicar alterações.
-2. **Progresso sempre no Firebase:** nunca guardar progresso apenas em `localStorage`. Usar sempre `window.IanCloud` através de `public/assets/sessao.js` e `public/assets/exam-engine.js`.
+2. **Progresso e notas sempre no Firebase (cloud-first):** nunca guardar progresso ou notas apenas em `localStorage`, nem introduzir bloqueios de conflito local. Usar sempre `window.IanCloud` com sincronização contínua no Firestore através de `public/assets/sessao.js`, `public/assets/exam-engine.js` e guarda singleton global para evitar duplicação da barra de conta.
 3. **Barra lateral única e persistente:** nunca criar barra lateral própria. `public/assets/unified-nav-results.js` (carregado via `cloud-sync.js` e `acompanhamento.js`) é a fonte única em todas as páginas:
-   - **Conta do Pai (`6X1jNaIZgMNO6CgkMXndkAHiB1m1`):** ÁREA DE ESTUDO (Visão geral, Disciplinas — sem «Os meus resultados»); ACOMPANHAR O IAN (Resumo do Ian, Atividade do Ian, Resultados do Ian); AS TUAS DISCIPLINAS (6 disciplinas).
-   - **Conta do Ian:** ÁREA DE ESTUDO (Visão geral, Disciplinas, Os meus resultados); AS TUAS DISCIPLINAS (6 disciplinas).
+   - **Conta do Pai (`6X1jNaIZgMNO6CgkMXndkAHiB1m1`):** ÁREA DE ESTUDO (Visão geral, Disciplinas); ACOMPANHAR O IAN (Resumo do Ian `acompanhamento.html#report`, Notas do Ian `acompanhamento.html#grades`); AS TUAS DISCIPLINAS (6 disciplinas).
+   - **Conta do Ian:** ÁREA DE ESTUDO (Visão geral, Disciplinas, Os meus resultados `resultados.html`, As minhas notas `notas.html`); AS TUAS DISCIPLINAS (6 disciplinas).
 4. **Esquema normalizado de tentativas no Firebase:**
    ```json
    {
@@ -38,14 +38,14 @@ Usar sempre que o utilizador pedir para criar/rever materiais de estudo, adicion
      "elapsed": 145
    }
    ```
-5. **Auto-conclusão e contadores:** qualquer avaliação com `date` (`YYYY-MM-DD`) é concluída automaticamente **2 dias após a data do teste** (`completion-progress.js`, `dashboard.js`, `acompanhamento.js`). Os cartões principais mostram apenas matérias pendentes; todo o histórico permanece visível em `resultados.html` (Ian) e `acompanhamento.html#resultados` (Pai).
+5. **Auto-conclusão (regra das 48h) e contadores:** qualquer avaliação com `date` (`YYYY-MM-DD`) é marcada automaticamente como concluída **48 horas (2 dias) após a data do teste** (`completion-progress.js`, `dashboard.js`, `resultados.html` e `acompanhamento.js`). Os contadores da página inicial e dos cartões principais refletem apenas matérias e quizzes pendentes; o histórico completo, sessões de acesso, médias ponderadas por período e objetivos de nota (com barra de progresso, *target pill* e *diff badge*) permanecem visíveis em `resultados.html`, `notas.html` (Ian) e `acompanhamento.html` (Pai).
 
 ---
 
 ## 3. Como integrar uma nova matéria / teste (3 passos)
 
 ### Passo 1 — Criar a pasta da avaliação e o `index.html` mínimo
-Criar `public/disciplinas/<disciplina>/<id-avaliacao>/index.html` (e colocar o PDF de estudo na mesma pasta), usando `sessao.js` e `exam-engine.js`:
+Criar `public/disciplinas/<disciplina>/<id-avaliacao>/index.html` (e colocar o PDF de estudo na mesma pasta), usando `sessao.js` e `exam-engine.js`, garantindo pelo menos **30 quizzes de 10 perguntas cada** distribuídos pelos grupos/objetivos:
 
 ```html
 <!doctype html>
@@ -83,6 +83,7 @@ Criar `public/disciplinas/<disciplina>/<id-avaliacao>/index.html` (e colocar o P
               id: '<quiz-1>',
               title: '<Título do quiz>',
               questions: [
+                /* 10 perguntas por quiz; mínimo de 30 quizzes por matéria/objetivo */
                 { q: '<Enunciado>', options: ['A', 'B', 'C', 'D'], answer: 0, explanation: '<Explicação>' }
               ]
             }
@@ -96,7 +97,7 @@ Criar `public/disciplinas/<disciplina>/<id-avaliacao>/index.html` (e colocar o P
 ```
 
 ### Passo 2 — Registar no catálogo (`content.json` e `content.js`)
-Adicionar o evento ao array `events` da disciplina em `public/data/content.json` e `public/data/content.js`, com `progressKey`, `lessonIds` e `quizIds` exatamente iguais aos de `mountExamEngine`:
+Adicionar o evento ao array `events` da disciplina em `public/data/content.json` e `public/data/content.js`, com `progressKey`, `lessonIds` e `quizIds` (todos os ≥ 30 IDs de quizzes) exatamente iguais aos de `mountExamEngine`:
 
 ```json
 {
@@ -110,7 +111,7 @@ Adicionar o evento ao array `events` da disciplina em `public/data/content.json`
   "pdfPath": "disciplinas/<disciplina>/teste-2026-12-10/<Guia.pdf>",
   "progressKey": "<chaveUnica>",
   "lessonIds": ["<id-1>"],
-  "quizIds": ["<quiz-1>"]
+  "quizIds": ["<quiz-1>", "...", "<quiz-30>"]
 }
 ```
 
@@ -129,7 +130,8 @@ Adicionar o evento ao array `events` da disciplina em `public/data/content.json`
 ## 4. Checklist de validação pós-deploy (ambas as contas)
 
 - [ ] `node tools/validate-portal.mjs` e `node tools/test-completion.mjs` passam sem erros.
-- [ ] **Barra lateral idêntica** em todas as páginas (`index.html`, disciplina, teste, `resultados.html` e `acompanhamento.html`).
-- [ ] **Conta do Ian:** contadores mostram apenas matérias pendentes; `resultados.html` lista todas as disciplinas, secções revistas, tentativas, classificações e tempos; PDF abre e não contém quizzes.
-- [ ] **Conta do Pai (`acompanhamento.html`):** `#resultados` mostra todas as tentativas e tempos do Ian; `#audit` destaca ações reais de estudo (não «Abriu uma página do portal»).
-- [ ] **Sincronização Firebase:** marcar uma secção ou concluir um quiz, recarregar a página (`Ctrl+Shift+R`) e confirmar que o progresso persiste.
+- [ ] **Volume de quizzes:** confirmar o mínimo de 30 quizzes com 10 perguntas cada por matéria/objetivo, todos com feedback explicativo.
+- [ ] **Barra lateral idêntica** em todas as páginas (`index.html`, disciplina, teste, `resultados.html`, `notas.html` e `acompanhamento.html`), sem barra de conta duplicada.
+- [ ] **Conta do Ian:** contadores na página inicial sincronizados com a regra das 48h; `resultados.html` mostra o painel de estudante com disciplinas, secções revistas, tentativas, classificações e tempos; `notas.html` apresenta notas, médias ponderadas, objetivos com barra de progresso/*diff badge* e ordenação de colunas; PDF abre e não contém quizzes.
+- [ ] **Conta do Pai (`acompanhamento.html`):** `#report` mostra KPIs (incluindo visitas semanais), sessões de acesso e resumo do Ian; `#grades` permite gerir notas ponderadas por período e objetivos de nota sem erros de caminho no Firestore.
+- [ ] **Sincronização Firebase:** marcar uma secção, concluir um quiz ou atualizar uma nota/objetivo, recarregar a página (`Ctrl+Shift+R`) e confirmar que os dados persistem.
