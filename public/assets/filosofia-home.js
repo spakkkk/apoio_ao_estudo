@@ -1,7 +1,6 @@
 (()=>{'use strict';const ROOT=new URL('../',document.currentScript.src);let pending=false;
 const text=(n,t)=>{if(n&&n.textContent!==t)n.textContent=t;};
 const isAutoDone=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return false;const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),ev=Date.parse(d+'T00:00:00Z');return Number.isFinite(ev)&&(t-ev)>=2*86400000;};
-function sourceFor(s,subject,event){if(event.progressKey)return s[event.progressKey]||{};if(subject.id==='geografia-a'&&event.id==='prova-comum-2026-11-13')return s;if(subject.id==='filosofia'&&event.id==='prova-comum-2026-11-19')return s.philosophy20261119||{};return {};}
 function render(){pending=false;const view=document.getElementById('view');if(!view)return;
  // The shared dashboard is the only owner of the hero, counters and calendar.
  for(const node of view.querySelectorAll('[data-fi-hero],[data-fi-event]'))node.remove();
@@ -9,32 +8,16 @@ function render(){pending=false;const view=document.getElementById('view');if(!v
  if(document.body.dataset.page==='home'){
   const greeting=[...view.querySelectorAll('.welcome p')].find(p=>p.textContent.includes('Um pouco de foco hoje'));
   if(greeting){let note=view.querySelector('.pa-ian-motivation');if(!note){note=document.createElement('p');note.className='pa-ian-motivation';note.style.cssText='margin-top:10px;max-width:760px;font-size:13px;line-height:1.7;color:#294737;font-weight:600';greeting.after(note);}text(note,'Sacrifica umas horas do teu presente para teres um futuro melhor e promissor! És capaz de tudo!');}
-  // Sync homepage "Quizzes realizados" counter with 48h auto-done rule (both Ian & Pai homepages)
-  const quizStat=[...view.querySelectorAll('.stat')].find(el=>el.textContent.includes('Quizzes realizados'));
-  if(quizStat){
-   const strong=quizStat.querySelector('strong');
-   const data=window.PORTAL_DATA;
-   const allEvents=(data?.subjects||[]).flatMap(sub=>(sub.events||[]).map(e=>({sub,e})));
-   const allAutoDone=allEvents.length>0&&allEvents.every(({e})=>isAutoDone(e.date));
-   if(strong&&(allAutoDone||quizStat.textContent.includes('Sem quizzes pendentes'))){
+  // Ensure every visible quiz stat card reflects 48h auto-done completion
+  const allEvents=(window.PORTAL_DATA?.subjects||[]).flatMap(sub=>(sub.events||[]).map(e=>({sub,e})));
+  const allAutoDone=allEvents.length>0&&allEvents.every(({e})=>isAutoDone(e.date));
+  for(const stat of view.querySelectorAll('.stat')){
+   if(stat.hidden)continue;
+   if(!/Quizzes/i.test(stat.textContent))continue;
+   const strong=stat.querySelector('strong');
+   if(strong&&(allAutoDone||stat.textContent.includes('Sem quizzes pendentes'))){
     const m=strong.textContent.trim().match(/^(\d+)\s*\/\s*(\d+)$/);
     if(m&&m[1]!==m[2])text(strong,`${m[2]}/${m[2]}`);
-   }else if(strong&&data&&window.IanCloud&&typeof window.IanCloud.getState==='function'){
-    const s=window.IanCloud.getState()||{};
-    let qDone=0,qTotal=0;
-    for(const {sub,e} of allEvents){
-     const done=s.topicChecks?.['assessment:'+sub.id+'/'+e.id]===true||isAutoDone(e.date);
-     const qIds=Array.isArray(e.quizIds)?e.quizIds:[];
-     const total=qIds.length||e.quizCount||0;
-     qTotal+=total;
-     if(done){qDone+=total;}
-     else{
-      const hist=Array.isArray(sourceFor(s,sub,e).history)?sourceFor(s,sub,e).history:[];
-      const doneSet=new Set(hist.filter(r=>!r.practice).map(r=>r.quizId));
-      qDone+=qIds.length?qIds.filter(id=>doneSet.has(id)).length:Math.min(total,doneSet.size);
-     }
-    }
-    if(qTotal>0)text(strong,`${qDone}/${qTotal}`);
    }
   }
  }

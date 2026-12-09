@@ -28,7 +28,13 @@ export function enhanceDashboard(api){
   const state=(typeof api.getState==="function"?api.getState():null)||{};
   const today=todayISO(),model=dashboardModel(data,state,today);
   for(const panel of view.querySelectorAll(".right-col .panel"))if(panel.querySelector("h3")?.textContent.trim()==="Pequenos passos")panel.remove();
-  const stats=view.querySelectorAll(".stats .stat");let pendingSectionTotal=0,pendingQuizTotal=0,pendingSectionDone=0,pendingQuizDone=0;for(const it of model.pending){const sm=getStudySummary(data,state,it.subject,it.event);if(!sm)continue;pendingSectionTotal+=sm.total;pendingQuizTotal+=sm.quizTotal;pendingSectionDone+=sm.read;pendingQuizDone+=sm.quizzes;}text(stats[1]?.querySelector("strong"),pendingSectionDone+"/"+pendingSectionTotal);text(stats[1]?.querySelector("small"),"Secções revistas · Faltam rever "+Math.max(0,pendingSectionTotal-pendingSectionDone)+" nas matérias pendentes");text(stats[2]?.querySelector("strong"),pendingQuizDone+"/"+pendingQuizTotal);text(stats[2]?.querySelector("small"),"Quizzes realizados · Faltam realizar "+Math.max(0,pendingQuizTotal-pendingQuizDone)+" nas matérias pendentes");
+  const stats=view.querySelectorAll(".stats .stat:not(.pa-ian-stat)");
+  const secDone=Math.max(0,model.sectionTotal-model.sections);
+  const quizDone=Math.max(0,model.quizTotal-model.quizzes);
+  text(stats[1]?.querySelector("strong"),secDone+"/"+model.sectionTotal);
+  text(stats[1]?.querySelector("small"),model.sections===0?"Secções revistas · Tudo concluído":"Secções revistas · Faltam rever "+model.sections+" nas matérias pendentes");
+  text(stats[2]?.querySelector("strong"),quizDone+"/"+model.quizTotal);
+  text(stats[2]?.querySelector("small"),model.quizzes===0?"Quizzes realizados · Tudo concluído":"Quizzes realizados · Faltam realizar "+model.quizzes+" nas matérias pendentes");
   hero(view.querySelector(".hero"),model,today);
   const panel=[...view.querySelectorAll(".right-col .panel")].find(n=>n.querySelector(".calendar")||n.classList.contains("pa-agenda"));if(panel)calendar(panel,model,today);
   const resume=view.querySelector(".pa-resume");if(resume){const href=resume.querySelector("a")?.href,item=model.all.find(x=>href&&href.startsWith(new URL(x.event.path,ROOT).href.replace(/[^/]*$/,"")));const hide=!!item?.done;if(resume.hidden!==hide)resume.hidden=hide;}
