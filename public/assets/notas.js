@@ -67,14 +67,12 @@ function render(){
    el('small',pe.length?`${pe.length} ${pe.length===1?'nota':'notas'}`:'0 notas',box);
    if(goalVal!==null){
     const gRow=el('div',undefined,box,'ac-goal-row');
-    el('span',`🎯 Obj. ${goalVal.toFixed(1)}`,gRow,'ac-goal-pill');
+    el('span','Objetivo',gRow,'ac-goal-label');
+    el('span',goalVal.toFixed(1),gRow,'ac-goal-value');
     if(pAvg!==null){
      const diff=pAvg-goalVal;
      const ok=diff>=0;
-     el('span',ok?`✓ +${diff.toFixed(1)}`:`${diff.toFixed(1)}`,gRow,'ac-goal-diff '+(ok?'ac-goal-diff-ok':'ac-goal-diff-low'));
-     const bar=el('div',undefined,gRow,'ac-goal-bar');
-     const fill=el('div',undefined,bar,'ac-goal-bar-fill '+(ok?'is-ok':'is-low'));
-     fill.style.width=Math.min(100,Math.max(8,Math.round((pAvg/Math.max(0.1,goalVal))*100)))+'%';
+     el('span',ok?`+${diff.toFixed(1)}`:diff.toFixed(1),gRow,'ac-goal-delta '+(ok?'ac-goal-delta-ok':'ac-goal-delta-low'));
     }
    }
   });
