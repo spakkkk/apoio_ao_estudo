@@ -21,7 +21,7 @@ export function initUnifiedNavAndResults() {
 
     const sup = isSupervisorAccount();
     const currentSubj = document.body.dataset.subject || '';
-    const sig = `${sup ? 'sup' : 'ian'}:${currentSubj}:${ROOT}:v3`;
+    const sig = `${sup ? 'sup' : 'ian'}:${currentSubj}:${ROOT}:v4`;
     if (sidebar.dataset.unifiedSig === sig) return;
     sidebar.dataset.unifiedSig = sig;
 
@@ -34,7 +34,8 @@ export function initUnifiedNavAndResults() {
          <a href="${ROOT}index.html#disciplinas"><span class="symbol" aria-hidden="true">▤</span>Disciplinas</a>`
       : `<a href="${ROOT}index.html"><span class="symbol" aria-hidden="true">◫</span>Visão geral</a>
          <a href="${ROOT}index.html#disciplinas"><span class="symbol" aria-hidden="true">▤</span>Disciplinas</a>
-         <a href="${ROOT}resultados.html"><span class="symbol" aria-hidden="true">▥</span>Os meus resultados</a>`;
+         <a href="${ROOT}resultados.html"><span class="symbol" aria-hidden="true">▥</span>Os meus resultados</a>
+         <a href="${ROOT}notas.html"><span class="symbol" aria-hidden="true">▤</span>As minhas notas</a>`;
 
     const supBlock = sup
       ? `<div class="navlabel">ACOMPANHAR O IAN</div>
