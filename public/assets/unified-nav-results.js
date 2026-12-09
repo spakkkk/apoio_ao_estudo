@@ -21,7 +21,7 @@ export function initUnifiedNavAndResults() {
 
     const sup = isSupervisorAccount();
     const currentSubj = document.body.dataset.subject || '';
-    const sig = `${sup ? 'sup' : 'ian'}:${currentSubj}:${ROOT}:v2`;
+    const sig = `${sup ? 'sup' : 'ian'}:${currentSubj}:${ROOT}:v3`;
     if (sidebar.dataset.unifiedSig === sig) return;
     sidebar.dataset.unifiedSig = sig;
 
@@ -40,7 +40,6 @@ export function initUnifiedNavAndResults() {
       ? `<div class="navlabel">ACOMPANHAR O IAN</div>
          <nav class="nav" aria-label="Acompanhar o Ian">
            <a href="${ROOT}acompanhamento.html#report" data-monitor-nav="report"><span class="symbol" aria-hidden="true">◉</span>Resumo do Ian</a>
-           <a href="${ROOT}acompanhamento.html#audit" data-monitor-nav="audit"><span class="symbol" aria-hidden="true">◷</span>Atividade do Ian</a>
            <a href="${ROOT}acompanhamento.html#grades" data-monitor-nav="grades"><span class="symbol" aria-hidden="true">▤</span>Notas do Ian</a>
          </nav>`
       : '';

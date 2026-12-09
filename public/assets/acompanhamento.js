@@ -1,14 +1,15 @@
 import {initializeApp,getApps,getApp} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
-import {getFirestore,doc,onSnapshot,collection,query,orderBy,limit,startAfter,getDocs,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
-import {initUnifiedNavAndResults} from './unified-nav-results.js?v=20261209b';
+import {getFirestore,doc,onSnapshot,collection,query,orderBy,limit,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
+import {initUnifiedNavAndResults} from './unified-nav-results.js?v=20261209c';
 
 const $=id=>document.getElementById(id);
 try {
 const cfg={apiKey:'AIzaSyC7qmpQmNAA1Y5WDmtKvamS1k4k7qcELNI',authDomain:'apoio-ao-estudo.firebaseapp.com',projectId:'apoio-ao-estudo',storageBucket:'apoio-ao-estudo.firebasestorage.app',messagingSenderId:'740789054680',appId:'1:740789054680:web:c068304d0b8bbcf96a3bad'};
 const app=getApps().length?getApp():initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),IAN='e8qdr6yFCXYkZco5QZafsswdRkZ2',SUPERVISOR='6X1jNaIZgMNO6CgkMXndkAHiB1m1';
-let unsub=null,unsubActivity=null,unsubGrades=null,generation=0,activityGeneration=0,busy=false,cursor=null,hasMore=false,firstBatch=true,activityFilter='all';
-const batches=new Map();
+let unsub=null,unsubVisits=null,unsubGrades=null,generation=0;
+let lastRawReport=null;
+let visitStats={lastLogin:null,weeklyVisits:0,loaded:false};
 
 const DEFAULT_TYPES=['Prova Comum','Micro-avaliação','Teste','Teste (LEI)','Teste (CO)'];
 const PERIODS=['1.º Período','2.º Período','3.º Período'];
@@ -60,8 +61,20 @@ async function saveGrades(nextData){
  gradesData=nextData;
  const st=$('grades-status');
  if(st)st.textContent='A guardar na nuvem…';
+ const ref=doc(db,'users',SUPERVISOR,'progresso','portal');
  try{
-  await setDoc(doc(db,'users',SUPERVISOR,'progresso','notas'),{schema:1,types:gradesData.types,entries:gradesData.entries,updatedAt:serverTimestamp()});
+  await runTransaction(db,async tx=>{
+   const snap=await tx.get(ref);
+   const raw=snap.exists()?snap.data():{};
+   let state={read:[],plan:[],history:[],drafts:{}};
+   try{
+    const parsed=typeof raw.state==='string'?JSON.parse(raw.state):raw.state;
+    if(parsed&&typeof parsed==='object')state=parsed;
+   }catch{}
+   state.parentGrades={types:gradesData.types,entries:gradesData.entries};
+   const nextRev=(Number(raw.revision)||0)+1;
+   tx.set(ref,{schema:1,revision:nextRev,state:JSON.stringify(state),updatedAt:serverTimestamp()});
+  });
   if(st)st.textContent='Notas sincronizadas com a nuvem.';
  }catch(e){
   if(st)st.textContent='Erro ao guardar notas: '+e.message;
@@ -215,12 +228,15 @@ function watchGrades(){
  unsubGrades?.();
  const g=generation;
  $('grades-status').textContent='A carregar notas…';
- unsubGrades=onSnapshot(doc(db,'users',SUPERVISOR,'progresso','notas'),{includeMetadataChanges:true},snap=>{
+ unsubGrades=onSnapshot(doc(db,'users',SUPERVISOR,'progresso','portal'),{includeMetadataChanges:true},snap=>{
   if(g!==generation)return;
   if(snap.exists()){
-   const d=snap.data();
-   gradesData={types:Array.isArray(d.types)?d.types:[...DEFAULT_TYPES],entries:Array.isArray(d.entries)?d.entries:[]};
-   $('grades-status').textContent='Notas sincronizadas com a nuvem.';
+   const raw=snap.data();
+   let state={};
+   try{state=typeof raw.state==='string'?JSON.parse(raw.state):(raw.state||{});}catch{}
+   const pg=state.parentGrades||{};
+   gradesData={types:Array.isArray(pg.types)?pg.types:[...DEFAULT_TYPES],entries:Array.isArray(pg.entries)?pg.entries:[]};
+   $('grades-status').textContent=gradesData.entries.length?'Notas sincronizadas com a nuvem.':'Pronto para registar a primeira nota.';
   }else{
    gradesData={types:[...DEFAULT_TYPES],entries:[]};
    $('grades-status').textContent='Pronto para registar a primeira nota.';
@@ -228,6 +244,33 @@ function watchGrades(){
   renderGrades();
  },error=>{
   if(g===generation)$('grades-status').textContent='Não foi possível ler as notas: '+error.message;
+ });
+}
+
+function watchVisits(){
+ unsubVisits?.();
+ const g=generation;
+ unsubVisits=onSnapshot(query(collection(db,'users',IAN,'activity'),orderBy('revision','desc'),limit(40)),{includeMetadataChanges:true},snap=>{
+  if(g!==generation)return;
+  const weekAgo=Date.now()-7*86400000;
+  let lastMs=0,weeklyCount=0;
+  for(const d of snap.docs){
+   const b=d.data()||{};
+   const events=Array.isArray(b.events)?b.events:[];
+   let batchMs=0;
+   for(const e of events){
+    const ms=Date.parse(e?.at||'');
+    if(Number.isFinite(ms)&&ms>batchMs)batchMs=ms;
+   }
+   if(!batchMs&&b.savedAt?.toMillis)batchMs=b.savedAt.toMillis();
+   if(batchMs>lastMs)lastMs=batchMs;
+   const hasPageVisit=events.some(e=>e?.type==='page');
+   if(batchMs>=weekAgo&&(hasPageVisit||events.length>0))weeklyCount++;
+  }
+  visitStats={lastLogin:lastMs||null,weeklyVisits:weeklyCount,loaded:true};
+  if(lastRawReport){try{render(lastRawReport);}catch{}}
+ },()=>{
+  if(g===generation){visitStats={lastLogin:null,weeklyVisits:0,loaded:true};}
  });
 }
 
@@ -259,6 +302,9 @@ function renderKpis(s,subjects,raw){
  card('Próxima avaliação',next?next.sub.name:'Tudo concluído',next?`${next.e.date.split('-').reverse().join('/')}${dLeft!==null?(dLeft===0?' · Hoje':dLeft>0?` · em ${dLeft}d`:''):''}`:'Sem provas pendentes');
  card('Progresso pendente',`${pQDone}/${pQTotal} quizzes`,`${pRead}/${pSec} secções revistas`);
  card('Média (últimos quizzes)',avgPct!==null?`${avgPct}%`:'—',recent.length?`Baseado em ${recent.length} tentativas`:'Sem quizzes concluídos');
+ const lastAccess=visitStats.lastLogin?date(visitStats.lastLogin):(raw.updatedAt?date(raw.updatedAt):'—');
+ const visitsSub=visitStats.loaded?`${visitStats.weeklyVisits} ${visitStats.weeklyVisits===1?'visita':'visitas'} nos últimos 7 dias`:'A calcular visitas da semana…';
+ card('Último acesso',lastAccess,visitsSub);
  card('Última gravação',raw.updatedAt?date(raw.updatedAt):'—','Sincronizado com a nuvem');
  return {allEvents,pending,completed:allEvents.filter(x=>x.done)};
 }
@@ -340,6 +386,7 @@ function renderAllIanResults(s,subjects,opened){
 }
 
 function render(raw){
+ lastRawReport=raw;
  const s=typeof raw.state==='string'?JSON.parse(raw.state):raw.state;
  if(!s||!Array.isArray(s.history))throw Error('Formato de progresso inválido.');
  const opened=new Set([...$('report').querySelectorAll('[data-fold][open]')].map(n=>n.dataset.fold));
@@ -361,75 +408,12 @@ function render(raw){
  if(location.hash==='#resultados')document.getElementById('resultados')?.scrollIntoView({behavior:'smooth'});
 }
 
-function dayLabel(ms){
- const d=new Date(ms),now=new Date();
- const key=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
- const today=key(now),yest=key(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1)),k=key(d);
- return k===today?'Hoje':k===yest?'Ontem':d.toLocaleDateString('pt-PT');
-}
-
-function renderActivity(){
- const ordered=[...batches.values()].sort((a,b)=>(Number(b.data().revision)||0)-(Number(a.data().revision)||0));
- const allEntries=ordered.flatMap(snap=>{const b=snap.data();return [...(b.events||[])].reverse().map(e=>({e,savedAt:b.savedAt}));});
- const study=allEntries.filter(x=>x.e.type!=='page'&&x.e.type!=='draftRemoved');
- const filtered=study.filter(x=>activityFilter==='all'?true:activityFilter==='quiz'?(x.e.type==='completed'||x.e.type==='started'):(x.e.type==='read'||x.e.type==='check'||x.e.type==='plan'));
-
- $('events').replaceChildren();cursor=ordered.at(-1)||null;$('more').hidden=!hasMore;
- const bar=el('div',undefined,$('events'),'ac-filters');
- [['all','Tudo'],['quiz','Quizzes'],['read','Leitura']].forEach(([id,txt])=>{
-  const b=el('button',txt,bar,'ac-filter-btn'+(activityFilter===id?' active':''));b.type='button';
-  b.onclick=()=>{activityFilter=id;renderActivity();};
- });
- if(!filtered.length){el('p','Sem registos de estudo neste filtro.',$('events'),'muted');return;}
-
- const groups=new Map();
- for(const item of filtered){
-  const ts=Date.parse(item.e.at)||Date.now();
-  const dl=dayLabel(ts);
-  if(!groups.has(dl))groups.set(dl,[]);
-  groups.get(dl).push(item);
- }
- let first=true;
- for(const [dl,items] of groups.entries()){
-  const qCount=items.filter(x=>x.e.type==='completed').length;
-  const rCount=items.filter(x=>x.e.type==='read'||x.e.type==='check').length;
-  const det=el('details',undefined,$('events'),'ac-day-group');det.open=first;first=false;
-  el('summary',`${dl} · ${items.length} ações (${qCount} quizzes · ${rCount} leituras)`,det);
-  for(const {e} of items){
-   const isQuiz=e.type==='completed',isRead=e.type==='read'||e.type==='check';
-   const row=el('div',undefined,det,'ac-act-item '+(isQuiz?'ac-act-quiz':isRead?'ac-act-read':''));
-   const name=e.label||label(e.subject,e.key||'');
-   const t=new Date(e.at).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
-   if(isQuiz&&e.result){
-    const m=e.result.max??e.result.total??0,pct=m?Math.round((e.result.score/m)*100):null;
-    row.innerHTML=`<strong>${t} · ${subjectName(e.subject)}</strong> · Quiz concluído: ${plain(e.result.title||name)} <span class="${badgeClass(pct)}">${e.result.score}/${m}${pct!==null?' ('+pct+'%)':''}</span> · ${fmtSec(e.result.elapsed??e.result.durationSec)}`;
-   }else{
-    const verb=e.type==='read'?(e.value?'Reviu secção':'Desmarcou secção'):e.type==='check'?'Assinalou objetivo':e.type==='started'?'Iniciou quiz':e.type==='answer'?'Respondeu em quiz':e.type;
-    el('span',`${t} · ${subjectName(e.subject)} · ${verb}: ${name}`,row);
-   }
-  }
- }
-}
-
-function watchActivity(){
- unsubActivity?.();const token=++activityGeneration,g=generation;batches.clear();cursor=null;firstBatch=true;hasMore=false;busy=false;$('events').replaceChildren();$('more').hidden=true;$('audit-status').textContent='A carregar atividade…';
- unsubActivity=onSnapshot(query(collection(db,'users',IAN,'activity'),orderBy('revision','desc'),limit(20)),{includeMetadataChanges:true},snap=>{
-  if(g!==generation||token!==activityGeneration)return;
-  snap.docs.forEach(d=>batches.set(d.id,d));if(firstBatch){hasMore=snap.size===20;firstBatch=false;}
-  renderActivity();$('audit-status').textContent=batches.size?'Atualização automática ativa. Ações agrupadas por dia.':'Ainda sem atividade de estudo registada.';
- },error=>{if(g===generation&&token===activityGeneration)$('audit-status').textContent='Não foi possível atualizar a atividade: '+error.message;});
-}
-async function loadMore(){
- if(busy||!cursor||!hasMore)return;busy=true;const g=generation,token=activityGeneration,after=cursor;$('more').disabled=true;
- try{const snap=await getDocs(query(collection(db,'users',IAN,'activity'),orderBy('revision','desc'),startAfter(after),limit(20)));if(g!==generation||token!==activityGeneration)return;snap.docs.forEach(d=>batches.set(d.id,d));hasMore=snap.size===20;renderActivity();}catch(error){if(g===generation&&token===activityGeneration)$('audit-status').textContent='Não foi possível carregar registos anteriores: '+error.message;}finally{if(token===activityGeneration){busy=false;$('more').disabled=false;}}
-}
-$('refresh').onclick=()=>watchActivity();$('more').onclick=()=>loadMore();
 let printState=[];$('print').onclick=()=>{printState=[...document.querySelectorAll('details')].map(d=>[d,d.open]);printState.forEach(([d])=>d.open=true);window.print();};window.addEventListener('afterprint',()=>{printState.forEach(([d,open])=>{if(d.isConnected)d.open=open;});printState=[];});
 $('logout').onclick=async()=>{try{await signOut(auth);location.replace('./login.html');}catch{$('status').textContent='Não foi possível terminar a sessão.';}};
 onAuthStateChanged(auth,user=>{
- generation++;activityGeneration++;unsub?.();unsub=null;unsubActivity?.();unsubActivity=null;unsubGrades?.();unsubGrades=null;batches.clear();cursor=null;busy=false;$('more').disabled=false;$('report').replaceChildren();$('events').replaceChildren();$('report').hidden=true;$('audit').hidden=true;$('grades-section').hidden=true;$('print').hidden=true;$('logout').hidden=!user;
+ generation++;unsub?.();unsub=null;unsubVisits?.();unsubVisits=null;unsubGrades?.();unsubGrades=null;lastRawReport=null;visitStats={lastLogin:null,weeklyVisits:0,loaded:false};$('report').replaceChildren();$('report').hidden=true;$('grades-section').hidden=true;$('print').hidden=true;$('logout').hidden=!user;
  if(!user){location.replace('./login.html');return;}if(user.uid!==SUPERVISOR){$('status').textContent='Área reservada à conta de acompanhamento.';return;}
- $('audit').hidden=false;$('grades-section').hidden=false;watchActivity();watchGrades();const g=generation;
+ $('grades-section').hidden=false;watchVisits();watchGrades();const g=generation;
  unsub=onSnapshot(doc(db,'users',IAN,'progresso','portal'),{includeMetadataChanges:true},snap=>{if(g!==generation)return;if(!snap.exists()){$('report').replaceChildren();$('report').hidden=true;$('print').hidden=true;$('status').textContent='Sem progresso disponível.';return;}try{render(snap.data());$('status').textContent='Progresso sincronizado com a nuvem (apenas leitura).';}catch(error){$('report').replaceChildren();$('print').hidden=true;$('status').textContent=error.message;}},error=>{if(g===generation){$('report').replaceChildren();$('print').hidden=true;$('status').textContent='Não foi possível ler o progresso: '+error.message;}});
 });
 } catch (err) {
