@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Geografia A · Micro-Avaliação 11 de dezembro · Apoio ao Estudo</title>
+  <link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../assets/style.css">
+  <link rel="stylesheet" href="../../../assets/rebrand.css">
+  <link rel="stylesheet" href="../../../assets/portal-fixes.css">
+  <script src="../../../data/content.js" defer></script>
+  <script src="geo-data.js" defer></script>
+  <script type="module" src="../../../assets/sessao.js"></script>
+</head>
+<body data-page="exam" data-root="../../../" data-subject="geografia-a">
+  <div id="app"></div>
+  <script type="module">
+    import { mountExamEngine } from '../../../assets/exam-engine.js';
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.GEO_POP_CONFIG) mountExamEngine(window.GEO_POP_CONFIG);
+    });
+  </script>
+</body>
+</html>
