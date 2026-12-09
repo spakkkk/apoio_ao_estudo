@@ -17,7 +17,38 @@
           "date": "2026-11-13",
           "title": "Portugal e a população portuguesa",
           "path": "disciplinas/geografia-a/prova-comum-2026-11-13/index.html"
-        }
+        },
+		{
+		  "id": "micro-avaliacao-2026-12-11",
+		  "type": "Micro-Avaliação",
+		  "date": "2026-12-11",
+		  "time": "11:20–12:10",
+		  "minutes": 50,
+		  "title": "A distribuição da população portuguesa",
+		  "path": "disciplinas/geografia-a/micro-avaliacao-2026-12-11/index.html",
+		  "pdfPath": "disciplinas/geografia-a/micro-avaliacao-2026-12-11/GeografiaA_Guia_Distribuicao_Populacao.pdf",
+		  "progressKey": "geografia20261211",
+		  "sectionCount": 4,
+		  "quizCount": 10,
+		  "lessonIds": [
+			"ga261211-01",
+			"ga261211-02",
+			"ga261211-03",
+			"ga261211-04"
+		  ],
+		  "quizIds": [
+			"ga261211-q01",
+			"ga261211-q02",
+			"ga261211-q03",
+			"ga261211-q04",
+			"ga261211-q05",
+			"ga261211-q06",
+			"ga261211-q07",
+			"ga261211-q08",
+			"ga261211-q09",
+			"ga261211-q10"
+		  ]
+		}
       ]
     },
     {
