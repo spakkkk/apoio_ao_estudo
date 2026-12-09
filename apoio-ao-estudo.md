@@ -16,6 +16,7 @@ Usar sempre que o utilizador pedir para criar/rever materiais de estudo, adicion
 3. **Separação PDF vs. Quizzes:**
    - **PDF de estudo:** contém apenas matéria completa, algoritmos de raciocínio, exemplos resolvidos, esquemas, tabelas e caixas «Li, compreendi e consigo explicar sem consultar». Nunca incluir quizzes nem grelhas de respostas no PDF.
    - **Quizzes online:** existem apenas no portal, no formato de `exam-engine.js` (10 por defeito, ou o número pedido por bloco, ex.: 10 de Educação Literária + 10 de Gramática), sempre com feedback explicativo.
+4. **Leitura visual e escaneável na «Matéria de Estudo» (`lessons`):** nunca apresentar os blocos de estudo como paredes de texto ou listas corridas densas. Estruturar sempre cada secção em **cartões temáticos**, **grelhas lado a lado** (2–3 colunas responsivas), **tabelas comparativas limpas**, **caixas de destaque** para definições/fórmulas e um **guia rápido «Como responder no teste»**, mantendo toda a informação essencial sem emojis nem ruído visual.
 
 ---
 

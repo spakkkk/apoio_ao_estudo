@@ -8,22 +8,169 @@ window.GEO_POP_CONFIG = {
     {
       id: 'ga261211-01',
       title: '1 · Assimetrias regionais e padrões de distribuição',
-      html: '<p>A população portuguesa distribui-se de forma desigual pelo território. Mede-se através da <strong>densidade populacional</strong> (DP = População absoluta ÷ Área em km²).</p><ul><li><strong>Assimetrias principais:</strong> contraste <strong>Litoral/Interior</strong> (forte concentração na faixa atlântica entre Viana do Castelo e Setúbal e no litoral algarvio) e contraste <strong>Norte/Sul</strong> (Norte litoral mais denso e disperso; Sul interior/Alentejo com densidades muito baixas).</li><li><strong>Litoralização:</strong> concentração progressiva da população e das atividades económicas junto à costa.</li><li><strong>Bipolarização:</strong> concentração acentuada em torno das Áreas Metropolitanas de Lisboa (AML) e do Porto (AMP).</li><li><strong>Despovoamento do interior:</strong> perda continuada de população, envelhecimento e abandono de áreas rurais do interior.</li></ul>'
+      html: `
+        <div style="display:grid;gap:14px;">
+          <div style="background:#f4f7f5;border-left:4px solid #2f6f4e;padding:12px 14px;border-radius:6px;">
+            <div style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#2f6f4e;font-weight:700;margin-bottom:4px;">Ideia-chave e fórmula</div>
+            <div>A população portuguesa distribui-se de forma muito desigual. Mede-se pela <strong>densidade populacional</strong>:</div>
+            <div style="margin-top:6px;font-weight:700;color:#1f3a52;">DP = População absoluta ÷ Área (km²) <span style="font-weight:400;color:#52606d;">(média nacional ≈ 112 hab./km², Censos 2021)</span></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">
+            <div style="border:1px solid #d9e2ec;border-radius:8px;padding:12px;background:#fff;">
+              <div style="font-weight:700;color:#1f3a52;margin-bottom:4px;">Assimetria Litoral / Interior</div>
+              <div style="font-size:14px;color:#334e68;">Forte concentração na faixa atlântica entre <strong>Viana do Castelo e Setúbal</strong> (e litoral algarvio), em contraste com o interior pouco povoado.</div>
+            </div>
+            <div style="border:1px solid #d9e2ec;border-radius:8px;padding:12px;background:#fff;">
+              <div style="font-weight:700;color:#1f3a52;margin-bottom:4px;">Assimetria Norte / Sul</div>
+              <div style="font-size:14px;color:#334e68;"><strong>Norte litoral</strong> com povoamento mais denso e disperso; <strong>Sul interior (Alentejo)</strong> com as densidades mais baixas do país.</div>
+            </div>
+            <div style="border:1px solid #d9e2ec;border-radius:8px;padding:12px;background:#fff;">
+              <div style="font-weight:700;color:#1f3a52;margin-bottom:4px;">Regiões Autónomas</div>
+              <div style="font-size:14px;color:#334e68;">Nos Açores e na Madeira, a população concentra-se nas <strong>faixas costeiras de menor altitude</strong> (ex.: Câmara de Lobos), devido ao relevo acidentado interior.</div>
+            </div>
+          </div>
+
+          <table style="width:100%;border-collapse:collapse;font-size:14px;background:#fff;border:1px solid #d9e2ec;border-radius:8px;overflow:hidden;">
+            <thead>
+              <tr style="background:#eef4f8;color:#1f3a52;text-align:left;">
+                <th style="padding:9px 12px;border-bottom:1px solid #d9e2ec;">Padrão</th>
+                <th style="padding:9px 12px;border-bottom:1px solid #d9e2ec;">O que significa</th>
+                <th style="padding:9px 12px;border-bottom:1px solid #d9e2ec;">Onde se vê</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding:9px 12px;border-bottom:1px solid #e6edf3;font-weight:700;color:#1f3a52;">Litoralização</td>
+                <td style="padding:9px 12px;border-bottom:1px solid #e6edf3;">Concentração progressiva da população e das atividades económicas junto à costa.</td>
+                <td style="padding:9px 12px;border-bottom:1px solid #e6edf3;">Faixa Viana do Castelo–Setúbal e litoral algarvio.</td>
+              </tr>
+              <tr>
+                <td style="padding:9px 12px;border-bottom:1px solid #e6edf3;font-weight:700;color:#1f3a52;">Bipolarização</td>
+                <td style="padding:9px 12px;border-bottom:1px solid #e6edf3;">Concentração acentuada em torno de dois grandes polos urbanos dominantes.</td>
+                <td style="padding:9px 12px;border-bottom:1px solid #e6edf3;">Áreas Metropolitanas de Lisboa (AML) e do Porto (AMP).</td>
+              </tr>
+              <tr>
+                <td style="padding:9px 12px;font-weight:700;color:#1f3a52;">Despovoamento do interior</td>
+                <td style="padding:9px 12px;">Perda continuada de habitantes, envelhecimento e abandono rural.</td>
+                <td style="padding:9px 12px;">Interior Norte/Centro e Alentejo interior.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `
     },
     {
       id: 'ga261211-02',
       title: '2 · Fatores naturais e humanos (atrativos e repulsivos)',
-      html: '<p>A distribuição resulta da interação de <strong>fatores naturais</strong> e <strong>fatores humanos</strong>, que podem ser <strong>atrativos</strong> (fixam população) ou <strong>repulsivos</strong> (afastam população).</p><ul><li><strong>Naturais atrativos:</strong> relevo plano, clima ameno com influência marítima, solos férteis, água e proximidade do mar.</li><li><strong>Naturais repulsivos:</strong> relevo montanhoso/acidentado, clima rigoroso (grandes amplitudes térmicas e secura) e solos pobres.</li><li><strong>Humanos atrativos:</strong> emprego diversificado, boas acessibilidades, universidades, hospitais, cultura e dinamismo económico.</li><li><strong>Humanos repulsivos:</strong> desemprego, isolamento, fracas acessibilidades e encerramento de serviços públicos.</li></ul>'
+      html: `
+        <div style="display:grid;gap:14px;">
+          <div style="background:#f4f7f5;border-left:4px solid #2f6f4e;padding:12px 14px;border-radius:6px;">
+            A distribuição resulta da interação entre <strong>fatores naturais</strong> e <strong>fatores humanos</strong>. Cada um pode ser <strong>atrativo</strong> (fixa população) ou <strong>repulsivo</strong> (afasta população). Hoje, os <strong>fatores humanos têm maior peso</strong>.
+          </div>
+
+          <table style="width:100%;border-collapse:collapse;font-size:14px;background:#fff;border:1px solid #d9e2ec;">
+            <thead>
+              <tr style="background:#eef4f8;color:#1f3a52;text-align:left;">
+                <th style="padding:9px 12px;border-bottom:1px solid #d9e2ec;width:18%;">Tipo</th>
+                <th style="padding:9px 12px;border-bottom:1px solid #d9e2ec;width:41%;">Fatores atrativos (fixam)</th>
+                <th style="padding:9px 12px;border-bottom:1px solid #d9e2ec;width:41%;">Fatores repulsivos (afastam)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding:10px 12px;border-bottom:1px solid #e6edf3;font-weight:700;color:#1f3a52;vertical-align:top;">Naturais</td>
+                <td style="padding:10px 12px;border-bottom:1px solid #e6edf3;vertical-align:top;">
+                  Relevo plano · Clima ameno (influência marítima) · Solos férteis · Disponibilidade de água · Proximidade do mar.
+                </td>
+                <td style="padding:10px 12px;border-bottom:1px solid #e6edf3;vertical-align:top;">
+                  Relevo montanhoso/acidentado · Clima rigoroso (amplitudes térmicas e secura) · Solos pobres ou pedregosos.
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:10px 12px;font-weight:700;color:#1f3a52;vertical-align:top;">Humanos</td>
+                <td style="padding:10px 12px;vertical-align:top;">
+                  Emprego diversificado · Boas acessibilidades · Universidades, hospitais e cultura · Dinamismo económico.
+                </td>
+                <td style="padding:10px 12px;vertical-align:top;">
+                  Desemprego e baixos salários · Isolamento e fracas acessibilidades · Encerramento de escolas e centros de saúde.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="background:#eef4f8;border-radius:8px;padding:12px 14px;font-size:14px;">
+            <strong style="color:#1f3a52;">Como responder no teste (4 passos):</strong>
+            <span style="color:#334e68;"> 1) Identifica a região → 2) Indica se a densidade é alta ou baixa → 3) Combina 1 fator natural + 2 fatores humanos (atrativos ou repulsivos) → 4) Fecha com a consequência demográfica.</span>
+          </div>
+        </div>
+      `
     },
     {
       id: 'ga261211-03',
       title: '3 · Capacidade de carga humana do território',
-      html: '<p>A <strong>capacidade de carga humana</strong> é o número máximo de habitantes que um território consegue suportar de forma sustentável, considerando recursos, infraestruturas e serviços, sem degradar o ambiente nem a qualidade de vida.</p><ul><li><strong>Sobrecarga no litoral:</strong> pressão na habitação, congestionamento, poluição, saturação de equipamentos e artificialização do solo.</li><li><strong>Subaproveitamento no interior:</strong> abandono agrícola e florestal (risco de incêndios), encerramento de serviços por falta de utentes e ciclo vicioso de despovoamento.</li></ul>'
+      html: `
+        <div style="display:grid;gap:14px;">
+          <div style="background:#f4f7f5;border-left:4px solid #2f6f4e;padding:12px 14px;border-radius:6px;">
+            <div style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#2f6f4e;font-weight:700;margin-bottom:4px;">Definição</div>
+            <div>A <strong>capacidade de carga humana</strong> é o número máximo de habitantes que um território consegue suportar de forma sustentável (recursos, infraestruturas e serviços), sem degradar o ambiente nem a qualidade de vida.</div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
+            <div style="border:1px solid #e6c9c9;background:#fdf8f8;border-radius:8px;padding:12px 14px;">
+              <div style="font-weight:700;color:#8a2c2c;margin-bottom:6px;">Litoral e áreas metropolitanas · Sobrecarga</div>
+              <div style="font-size:14px;color:#334e68;line-height:1.5;">
+                • Pressão na habitação (preços elevados)<br>
+                • Congestionamento de trânsito e poluição<br>
+                • Saturação de hospitais, escolas e transportes<br>
+                • Artificialização do solo e vulnerabilidade costeira
+              </div>
+            </div>
+            <div style="border:1px solid #d9e2ec;background:#f8fafc;border-radius:8px;padding:12px 14px;">
+              <div style="font-weight:700;color:#1f3a52;margin-bottom:6px;">Interior rural · Subaproveitamento</div>
+              <div style="font-size:14px;color:#334e68;line-height:1.5;">
+                • Abandono agrícola e florestal (maior risco de incêndios)<br>
+                • Encerramento de serviços por falta de utentes<br>
+                • Perda de património e massa crítica<br>
+                • Ciclo vicioso de despovoamento e envelhecimento
+              </div>
+            </div>
+          </div>
+        </div>
+      `
     },
     {
       id: 'ga261211-04',
       title: '4 · Medidas de coesão territorial e ordenamento do território',
-      html: '<p>Para corrigir assimetrias aplicam-se políticas de <strong>coesão territorial</strong> (reduzir desigualdades regionais) e de <strong>ordenamento do território</strong> (planear de forma equilibrada o uso do solo).</p><ul><li><strong>Economia:</strong> benefícios fiscais para empresas no interior, apoio ao empreendedorismo, valorização de produtos locais, turismo sustentável e teletrabalho.</li><li><strong>Acessibilidades e digital:</strong> ferrovia/rodovia, transportes flexíveis e cobertura de fibra ótica e 5G.</li><li><strong>Serviços e habitação:</strong> reforço de escolas, centros de saúde, habitação jovem e cidades médias do interior como polos regionais.</li></ul>'
+      html: `
+        <div style="display:grid;gap:14px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">
+            <div style="background:#f4f7f5;border-left:4px solid #2f6f4e;padding:11px 14px;border-radius:6px;">
+              <strong style="color:#1f3a52;">Coesão territorial</strong><br>
+              <span style="font-size:14px;color:#334e68;">Reduzir desigualdades económicas e sociais entre regiões, garantindo igualdade de oportunidades.</span>
+            </div>
+            <div style="background:#eef4f8;border-left:4px solid #1f3a52;padding:11px 14px;border-radius:6px;">
+              <strong style="color:#1f3a52;">Ordenamento do território</strong><br>
+              <span style="font-size:14px;color:#334e68;">Planear e gerir de forma equilibrada a ocupação e o uso do solo (ex.: Planos Diretores Municipais — PDM).</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+            <div style="border:1px solid #d9e2ec;border-radius:8px;padding:12px;background:#fff;">
+              <div style="font-weight:700;color:#2f6f4e;margin-bottom:4px;">Economia e emprego</div>
+              <div style="font-size:14px;color:#334e68;">Benefícios fiscais para empresas no interior, empreendedorismo, produtos locais, turismo sustentável e teletrabalho.</div>
+            </div>
+            <div style="border:1px solid #d9e2ec;border-radius:8px;padding:12px;background:#fff;">
+              <div style="font-weight:700;color:#2f6f4e;margin-bottom:4px;">Acessibilidades e digital</div>
+              <div style="font-size:14px;color:#334e68;">Melhoria ferroviária e rodoviária, transportes públicos flexíveis e cobertura de fibra ótica e 5G.</div>
+            </div>
+            <div style="border:1px solid #d9e2ec;border-radius:8px;padding:12px;background:#fff;">
+              <div style="font-weight:700;color:#2f6f4e;margin-bottom:4px;">Serviços e habitação</div>
+              <div style="font-size:14px;color:#334e68;">Reforço de escolas e centros de saúde, apoios à habitação jovem, reabilitação urbana e cidades médias como polos regionais.</div>
+            </div>
+          </div>
+        </div>
+      `
     }
   ],
   groups: [
