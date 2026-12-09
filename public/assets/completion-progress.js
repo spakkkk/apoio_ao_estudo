@@ -10,7 +10,7 @@ export function completionLabels(s,owner=''){
  if(!s.assessments)return [['Sem matérias','Ainda sem avaliações publicadas'],['0/0','Ainda sem quizzes publicados']];
  return [
   [s.allClosed?'Matérias'+who+' concluídas':s.pendingSections+'/'+s.pendingSectionTotal,s.allClosed?'Sem secções pendentes':'Secções revistas'+who+' · '+(s.remainingSections?'Faltam rever '+s.remainingSections+' nas matérias por concluir':'Sem secções pendentes nas matérias por concluir')],
-  [s.allClosed?s.quizzes+'/'+s.quizTotal:s.pendingQuizzes+'/'+s.pendingQuizTotal,'Quizzes realizados'+who+' · '+(s.remainingQuizzes?'Faltam realizar '+s.remainingQuizzes+' nas matérias por concluir':'Sem quizzes pendentes nas matérias por concluir')]
+  [s.allClosed?'Quizzes'+who+' concluídos':s.pendingQuizzes+'/'+s.pendingQuizTotal,s.allClosed?'Sem quizzes pendentes':'Quizzes realizados'+who+' · '+(s.remainingQuizzes?'Faltam realizar '+s.remainingQuizzes+' nas matérias por concluir':'Sem quizzes pendentes nas matérias por concluir')]
  ];
 }
 export function renderCompletionStats(cards,summary,owner=''){
