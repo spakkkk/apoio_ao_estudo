@@ -101,6 +101,13 @@ function sortEntries(list){
 function renderGrades(){
  const host=$('grades-app');
  if(!host)return;
+ // Preserve focus & in-progress typing across Firestore snapshot re-renders (fixes Tab jumping)
+ let focusSel=null,focusVal=null;
+ const ae=document.activeElement;
+ if(ae&&host.contains(ae)){
+  if(ae.dataset?.goalKey){focusSel=`[data-goal-key="${CSS.escape(ae.dataset.goalKey)}"]`;focusVal=ae.value;}
+  else if(ae.dataset?.weightId){focusSel=`[data-weight-id="${CSS.escape(ae.dataset.weightId)}"]`;focusVal=ae.value;}
+ }
  host.replaceChildren();
  const subjects=window.PORTAL_DATA?.subjects||[];
  const types=[...new Set([...DEFAULT_TYPES,...(gradesData.types||[])])];
@@ -195,20 +202,20 @@ function renderGrades(){
    const gInp=document.createElement('input');
    gInp.type='number';gInp.min='0';gInp.max='20';gInp.step='0.5';
    gInp.className='ac-goal-input';
+   gInp.dataset.goalKey=gKey;
    gInp.placeholder='Obj.';
    gInp.title=`Objetivo para ${s.name} (${p})`;
    if(goalVal!==null)gInp.value=String(goalVal);
-   gInp.onchange=async()=>{
+   gInp.onchange=()=>{
     const rawV=gInp.value.trim();
-    const nextGoals={...goals};
+    const nextGoals={...gradesData.goals};
     if(!rawV){delete nextGoals[gKey];}
     else{
      const n=Number(rawV.replace(',','.'));
      if(!Number.isFinite(n)||n<0||n>20){gInp.value=goalVal!==null?String(goalVal):'';return;}
      nextGoals[gKey]=Math.round(n*10)/10;
     }
-    await saveGrades({types,entries,goals:nextGoals});
-    renderGrades();
+    saveGrades({types:gradesData.types,entries:gradesData.entries,goals:nextGoals});
    };
    gRow.append(gInp);
    if(goalVal!==null&&pAvg!==null){
@@ -233,48 +240,57 @@ function renderGrades(){
  fBar.append(fPer);
 
  const filtered=sortEntries(entries.filter(e=>(gradeFilterSubject==='all'||e.subject===gradeFilterSubject)&&(gradeFilterPeriod==='all'||e.period===gradeFilterPeriod)));
- if(!filtered.length){el('p','Ainda sem notas registadas neste filtro.',host,'muted');return;}
+ if(!filtered.length){el('p','Ainda sem notas registadas neste filtro.',host,'muted');}
+ else{
+  const wrap=el('div',undefined,host,'ac-table-wrap');
+  const table=el('table',undefined,wrap,'ac-table');
+  const thead=el('thead',undefined,table);
+  const headRow=el('tr',undefined,thead);
+  [['date','Data'],['subject','Disciplina'],['period','Período'],['type','Tipo'],['score','Nota'],['weight','Peso'],['note','Obs.']].forEach(([col,lbl])=>{
+   const th=el('th',undefined,headRow);
+   const arrow=gradeSort.col===col?(gradeSort.dir==='asc'?' ▲':' ▼'):' ⇅';
+   const btn=el('button',lbl+arrow,th,'ac-sort-btn');btn.type='button';
+   btn.onclick=()=>{gradeSort={col,dir:gradeSort.col===col&&gradeSort.dir==='asc'?'desc':'asc'};renderGrades();};
+  });
+  el('th','',headRow);
 
- const wrap=el('div',undefined,host,'ac-table-wrap');
- const table=el('table',undefined,wrap,'ac-table');
- const thead=el('thead',undefined,table);
- const headRow=el('tr',undefined,thead);
- [['date','Data'],['subject','Disciplina'],['period','Período'],['type','Tipo'],['score','Nota'],['weight','Peso'],['note','Obs.']].forEach(([col,lbl])=>{
-  const th=el('th',undefined,headRow);
-  const arrow=gradeSort.col===col?(gradeSort.dir==='asc'?' ▲':' ▼'):' ⇅';
-  const btn=el('button',lbl+arrow,th,'ac-sort-btn');btn.type='button';
-  btn.onclick=()=>{gradeSort={col,dir:gradeSort.col===col&&gradeSort.dir==='asc'?'desc':'asc'};renderGrades();};
- });
- el('th','',headRow);
+  const tbody=el('tbody',undefined,table);
+  filtered.forEach(item=>{
+   const tr=el('tr',undefined,tbody);
+   el('td',item.date?item.date.split('-').reverse().join('/'):'—',tr);
+   el('td',subjectName(item.subject),tr);
+   el('td',item.period,tr);
+   el('td',item.type,tr);
+   const tdScore=el('td',undefined,tr);
+   el('span',Number(item.score).toFixed(1),tdScore,gradeBadgeClass(Number(item.score)));
+   const tdWeight=el('td',undefined,tr);
+   const wInput=document.createElement('input');
+   wInput.type='number';wInput.min='0.1';wInput.max='100';wInput.step='0.1';
+   wInput.className='ac-weight-input';
+   wInput.dataset.weightId=item.id;
+   wInput.value=String(Number.isFinite(Number(item.weight))&&Number(item.weight)>0?Number(item.weight):1);
+   wInput.title='Altera o peso desta nota para a média';
+   wInput.onchange=()=>{
+    const nw=Number(String(wInput.value).replace(',','.'));
+    if(!Number.isFinite(nw)||nw<=0){wInput.value=String(item.weight||1);return;}
+    const updated=gradesData.entries.map(x=>x.id===item.id?{...x,weight:Math.round(nw*100)/100}:x);
+    saveGrades({types:gradesData.types,entries:updated,goals:gradesData.goals});
+   };
+   tdWeight.append(wInput);
+   el('td',item.note||'—',tr);
+   const tdAct=el('td',undefined,tr);
+   const del=el('button','Apagar',tdAct,'btn ac-btn-danger');del.type='button';
+   del.onclick=async()=>{await saveGrades({types,entries:entries.filter(x=>x.id!==item.id),goals});renderGrades();};
+  });
+ }
 
- const tbody=el('tbody',undefined,table);
- filtered.forEach(item=>{
-  const tr=el('tr',undefined,tbody);
-  el('td',item.date?item.date.split('-').reverse().join('/'):'—',tr);
-  el('td',subjectName(item.subject),tr);
-  el('td',item.period,tr);
-  el('td',item.type,tr);
-  const tdScore=el('td',undefined,tr);
-  el('span',Number(item.score).toFixed(1),tdScore,gradeBadgeClass(Number(item.score)));
-  const tdWeight=el('td',undefined,tr);
-  const wInput=document.createElement('input');
-  wInput.type='number';wInput.min='0.1';wInput.max='100';wInput.step='0.1';
-  wInput.className='ac-weight-input';
-  wInput.value=String(Number.isFinite(Number(item.weight))&&Number(item.weight)>0?Number(item.weight):1);
-  wInput.title='Altera o peso desta nota para a média';
-  wInput.onchange=async()=>{
-   const nw=Number(String(wInput.value).replace(',','.'));
-   if(!Number.isFinite(nw)||nw<=0){wInput.value=String(item.weight||1);return;}
-   const updated=entries.map(x=>x.id===item.id?{...x,weight:Math.round(nw*100)/100}:x);
-   await saveGrades({types,entries:updated,goals});
-   renderGrades();
-  };
-  tdWeight.append(wInput);
-  el('td',item.note||'—',tr);
-  const tdAct=el('td',undefined,tr);
-  const del=el('button','Apagar',tdAct,'btn ac-btn-danger');del.type='button';
-  del.onclick=async()=>{await saveGrades({types,entries:entries.filter(x=>x.id!==item.id),goals});renderGrades();};
- });
+ if(focusSel){
+  const restored=host.querySelector(focusSel);
+  if(restored){
+   if(focusVal!==null&&restored.value!==focusVal)restored.value=focusVal;
+   restored.focus({preventScroll:true});
+  }
+ }
 }
 
 function watchGrades(){
