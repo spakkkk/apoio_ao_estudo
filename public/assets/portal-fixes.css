@@ -76,15 +76,23 @@ h1, h2, h3, .page-intro h1, .panel h2, .subject h3 {
 }
 .pa-toast-undo:hover { filter: brightness(1.08); }
 
-/* === Modo Foco nos quizzes + Feedback imediato === */
+/* === Modo Foco nos quizzes + Feedback imediato + Resumo de erros + Badges === */
 body.ee-focus-mode .sidebar { display: none !important; }
 body.ee-focus-mode .main { margin-left: 0 !important; max-width: 820px; margin-inline: auto; }
 .ee-focus-card { max-width: 720px; margin: 12px auto; padding: 26px; box-shadow: 0 10px 30px rgba(35, 54, 46, 0.08); }
 .ee-progress-track { height: 7px; background: #e4e9de; border-radius: 999px; overflow: hidden; }
 .ee-progress-track span { display: block; height: 100%; background: #294737; transition: width .25s ease; }
-.ee-opt { justify-content: flex-start; text-align: left; padding: 14px 16px; font-size: 14px; line-height: 1.4; }
+.ee-opt { justify-content: flex-start; text-align: left; padding: 14px 16px; font-size: 14px; line-height: 1.4; gap: 12px; }
+.ee-key-hint { display: inline-grid; place-items: center; flex: 0 0 24px; width: 24px; height: 24px; border-radius: 6px; background: #eef2e8; color: #294737; font-size: 12px; font-weight: 700; }
 .ee-opt-correct { background: #e8f5e9 !important; border-color: #2f6f4e !important; color: #1b4332 !important; opacity: 1 !important; }
 .ee-opt-wrong { background: #fdecea !important; border-color: #c62828 !important; color: #7f1d1d !important; opacity: 1 !important; }
 .ee-feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 14px; line-height: 1.45; }
 .ee-feedback.is-ok { background: #edf7ed; border-left: 4px solid #2f6f4e; color: #1b4332; }
 .ee-feedback.is-err { background: #fdf2f2; border-left: 4px solid #c62828; color: #7f1d1d; }
+.ee-result-banner { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px; padding: 16px 18px; border-radius: 12px; }
+.ee-result-banner.is-great { background: #edf7ed; color: #1b4332; }
+.ee-result-banner.is-review { background: #fff8e6; color: #7a5200; }
+.ee-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.ee-badge.is-done { background: #e8f5e9; color: #1b4332; }
+.ee-badge.is-warn { background: #fff3cd; color: #7a5200; }
+.ee-badge.is-idle { background: #eef2f6; color: #52606d; }

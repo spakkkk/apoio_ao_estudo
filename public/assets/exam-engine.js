@@ -5,7 +5,7 @@ export function mountExamEngine(config) {
   let state = { read: [], history: [], drafts: {} };
   let cloudReady = false;
   let submitting = false;
-  let activeQuiz = null, quizStart = 0, qIdx = 0, answers = {};
+  let activeQuiz = null, quizStart = 0, qIdx = 0, answers = {}, lastResult = null;
 
   const fmtSec = sec => {
     const n = Number(sec);
@@ -13,6 +13,28 @@ export function mountExamEngine(config) {
     const m = Math.floor(n / 60), s = Math.floor(n % 60);
     return m > 0 ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
   };
+
+  function prepareQuiz(rawQuiz, customQuestions = null, isPractice = false) {
+    const baseQs = customQuestions || rawQuiz.questions || [];
+    const questions = baseQs.map(item => {
+      const tagged = (item.options || []).map((text, idx) => ({ text, isCorrect: idx === item.answer }));
+      for (let i = tagged.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [tagged[i], tagged[j]] = [tagged[j], tagged[i]];
+      }
+      return {
+        ...item,
+        options: tagged.map(t => t.text),
+        answer: tagged.findIndex(t => t.isCorrect)
+      };
+    });
+    activeQuiz = { ...rawQuiz, questions, isPractice };
+    lastResult = null;
+    qIdx = 0;
+    answers = {};
+    quizStart = Date.now();
+    renderAll();
+  }
 
   function showToast(message, opts = {}) {
     let stack = document.querySelector('.pa-toast-stack');
@@ -80,13 +102,93 @@ export function mountExamEngine(config) {
       </div>`;
   }
 
+  function finishActiveQuiz() {
+    if (submitting || !activeQuiz) return;
+    submitting = true;
+    const elapsed = Math.max(1, Math.round((Date.now() - quizStart) / 1000));
+    let score = 0;
+    const wrong = [];
+    activeQuiz.questions.forEach((item, idx) => {
+      if (answers[idx] === item.answer) score++;
+      else wrong.push({ item, chosen: answers[idx] });
+    });
+    const finishedQuiz = activeQuiz;
+    const maxQ = finishedQuiz.questions.length;
+    if (!finishedQuiz.isPractice) {
+      state.history.push({
+        quizId: finishedQuiz.id,
+        title: finishedQuiz.title,
+        at: new Date().toISOString(),
+        score,
+        max: maxQ,
+        elapsed
+      });
+      saveToCloud();
+    }
+    lastResult = { quiz: finishedQuiz, score, max: maxQ, elapsed, wrong };
+    activeQuiz = null;
+    submitting = false;
+    renderAll();
+    showToast(`${finishedQuiz.title}: ${score}/${maxQ} · Tempo: ${fmtSec(elapsed)}`, { duration: 5000 });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (!activeQuiz || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+    const q = activeQuiz.questions[qIdx];
+    const answered = answers[qIdx] !== undefined;
+    if (!answered && ['1', '2', '3', '4'].includes(e.key)) {
+      const idx = Number(e.key) - 1;
+      if (idx < q.options.length) { e.preventDefault(); answers[qIdx] = idx; renderAll(); }
+    } else if (e.key === 'Enter' && answered) {
+      e.preventDefault();
+      if (qIdx < activeQuiz.questions.length - 1) { qIdx++; renderAll(); }
+      else finishActiveQuiz();
+    }
+  });
+
   function renderAll() {
     const view = document.getElementById('view');
     if (!view) return;
-    document.body.classList.toggle('ee-focus-mode', Boolean(activeQuiz));
+    document.body.classList.toggle('ee-focus-mode', Boolean(activeQuiz || lastResult));
     const totalLessons = (config.lessons || []).length;
     const allQuizzes = (config.groups || []).flatMap(g => g.quizzes || []);
     const doneQuizzes = new Set(state.history.map(h => h.quizId)).size;
+
+    if (lastResult) {
+      const pct = Math.round((lastResult.score / Math.max(1, lastResult.max)) * 100);
+      view.innerHTML = `
+        <section class="panel ee-focus-card">
+          <span class="eyebrow">${lastResult.quiz.isPractice ? 'Treino de revisão de erros' : 'Quiz concluído'}</span>
+          <h2 style="margin:.25rem 0 .75rem;">${lastResult.quiz.title}</h2>
+          <div class="ee-result-banner ${pct >= 80 ? 'is-great' : 'is-review'}">
+            <strong class="ee-stats" style="font-size:2rem;">${lastResult.score}/${lastResult.max} (${pct}%)</strong>
+            <span class="ee-stats">Tempo: ${fmtSec(lastResult.elapsed)}</span>
+          </div>
+          ${lastResult.wrong.length === 0
+            ? `<p style="margin:1rem 0;font-weight:600;color:#1b4332;">Excelente! Acertaste todas as perguntas sem erros.</p>`
+            : `<h3 style="margin:1.25rem 0 .6rem;">Rever apenas os teus erros (${lastResult.wrong.length})</h3>
+               <div style="display:grid;gap:.75rem;">
+                 ${lastResult.wrong.map(w => `
+                   <div class="ee-feedback is-err" style="margin:0;">
+                     <div style="font-weight:700;margin-bottom:4px;">${w.item.q}</div>
+                     <div style="font-size:13px;">A tua resposta: <strong>${w.chosen !== undefined ? w.item.options[w.chosen] : 'Em branco'}</strong></div>
+                     <div style="font-size:13px;color:#1b4332;">Resposta certa: <strong>${w.item.options[w.item.answer]}</strong></div>
+                     ${w.item.explanation ? `<div style="font-size:13px;margin-top:4px;color:#334e68;">${w.item.explanation}</div>` : ''}
+                   </div>`).join('')}
+               </div>`}
+          <div style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.4rem;">
+            ${lastResult.wrong.length > 0 ? `<button class="btn primary" id="ee-retry-wrong">Repetir só as que errei (${lastResult.wrong.length}) →</button>` : ''}
+            <button class="btn" id="ee-done-back">Voltar aos quizzes</button>
+          </div>
+        </section>`;
+      const retryBtn = document.getElementById('ee-retry-wrong');
+      if (retryBtn) {
+        retryBtn.onclick = () => prepareQuiz(lastResult.quiz, lastResult.wrong.map(w => w.item), true);
+      }
+      document.getElementById('ee-done-back').onclick = () => { lastResult = null; renderAll(); };
+      return;
+    }
 
     if (activeQuiz) {
       const q = activeQuiz.questions[qIdx];
@@ -112,11 +214,12 @@ export function mountExamEngine(config) {
                 if (i === q.answer) cls += ' ee-opt-correct';
                 else if (i === chosen) cls += ' ee-opt-wrong';
               }
-              return `<button class="${cls}" data-opt="${i}" ${answered ? 'disabled' : ''}>${o}</button>`;
+              return `<button class="${cls}" data-opt="${i}" ${answered ? 'disabled' : ''}><span class="ee-key-hint">${i + 1}</span><span>${o}</span></button>`;
             }).join('')}
           </div>
           ${answered && q.explanation ? `<div class="ee-feedback ${chosen === q.answer ? 'is-ok' : 'is-err'}"><strong>${chosen === q.answer ? 'Correto!' : 'Quase lá:'}</strong> ${q.explanation}</div>` : ''}
-          <div style="display:flex;justify-content:space-between;gap:.5rem;margin-top:1.25rem;">
+          <p class="muted" style="font-size:12px;margin:.75rem 0 0;">Atalhos: teclas 1–4 para responder · Enter para avançar</p>
+          <div style="display:flex;justify-content:space-between;gap:.5rem;margin-top:1.1rem;">
             <div>${qIdx > 0 ? '<button class="btn" id="ee-prev">← Anterior</button>' : ''}</div>
             <div>${qIdx < activeQuiz.questions.length - 1
               ? '<button class="btn primary" id="ee-next">Seguinte →</button>'
@@ -127,28 +230,7 @@ export function mountExamEngine(config) {
       document.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { answers[qIdx] = Number(b.dataset.opt); renderAll(); });
       if (document.getElementById('ee-prev')) document.getElementById('ee-prev').onclick = () => { qIdx--; renderAll(); };
       if (document.getElementById('ee-next')) document.getElementById('ee-next').onclick = () => { qIdx++; renderAll(); };
-      if (document.getElementById('ee-finish')) document.getElementById('ee-finish').onclick = () => {
-        if (submitting) return;
-        submitting = true;
-        const elapsed = Math.max(1, Math.round((Date.now() - quizStart) / 1000));
-        let score = 0;
-        activeQuiz.questions.forEach((item, idx) => { if (answers[idx] === item.answer) score++; });
-        const finishedTitle = activeQuiz.title;
-        const maxQ = activeQuiz.questions.length;
-        state.history.push({
-          quizId: activeQuiz.id,
-          title: finishedTitle,
-          at: new Date().toISOString(),
-          score,
-          max: maxQ,
-          elapsed
-        });
-        saveToCloud();
-        activeQuiz = null;
-        submitting = false;
-        renderAll();
-        showToast(`${finishedTitle}: ${score}/${maxQ} · Tempo: ${fmtSec(elapsed)}`, { duration: 6000 });
-      };
+      if (document.getElementById('ee-finish')) document.getElementById('ee-finish').onclick = finishActiveQuiz;
       return;
     }
 
@@ -190,11 +272,21 @@ export function mountExamEngine(config) {
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.75rem;">
             ${(g.quizzes || []).map(q => {
               const tries = state.history.filter(h => h.quizId === q.id);
-              const best = tries.length ? Math.max(...tries.map(t => t.score)) + '/' + q.questions.length : 'Por iniciar';
-              return `<div style="border:1px solid #d9e1ee;border-radius:10px;padding:.75rem;">
-                <strong>${q.title}</strong>
-                <p class="muted ee-stats" style="margin:.35rem 0;">Tentativas: ${tries.length} · Melhor: ${best}</p>
-                <button class="btn primary" data-ee-quiz="${q.id}">Iniciar quiz</button>
+              const bestNum = tries.length ? Math.max(...tries.map(t => t.score)) : null;
+              const bestPct = bestNum !== null ? Math.round((bestNum / q.questions.length) * 100) : null;
+              const best = bestNum !== null ? bestNum + '/' + q.questions.length : 'Por iniciar';
+              const badge = bestPct === null
+                ? '<span class="ee-badge is-idle">Por iniciar</span>'
+                : bestPct >= 80
+                  ? '<span class="ee-badge is-done">Concluído</span>'
+                  : '<span class="ee-badge is-warn">A reforçar</span>';
+              return `<div style="border:1px solid #d9e1ee;border-radius:10px;padding:.85rem;display:flex;flex-direction:column;gap:.4rem;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <strong>${q.title}</strong>
+                  ${badge}
+                </div>
+                <p class="muted ee-stats" style="margin:.15rem 0 .4rem;">Tentativas: ${tries.length} · Melhor: ${best}</p>
+                <button class="btn primary" style="margin-top:auto;" data-ee-quiz="${q.id}">${tries.length ? 'Repetir quiz' : 'Iniciar quiz'}</button>
               </div>`;
             }).join('')}
           </div>
@@ -202,9 +294,7 @@ export function mountExamEngine(config) {
     `;
 
     const nextStepBtn = document.getElementById('ee-next-step');
-    if (nextStepBtn && nextQuiz) {
-      nextStepBtn.onclick = () => { activeQuiz = nextQuiz; qIdx = 0; answers = {}; quizStart = Date.now(); renderAll(); };
-    }
+    if (nextStepBtn && nextQuiz) nextStepBtn.onclick = () => prepareQuiz(nextQuiz);
     view.querySelectorAll('[data-ee-read]').forEach(cb => cb.onchange = () => {
       const id = cb.dataset.eeRead;
       const prevRead = [...state.read];
@@ -222,10 +312,8 @@ export function mountExamEngine(config) {
       });
     });
     view.querySelectorAll('[data-ee-quiz]').forEach(btn => btn.onclick = () => {
-      activeQuiz = allQuizzes.find(q => q.id === btn.dataset.eeQuiz);
-      if (!activeQuiz) return;
-      qIdx = 0; answers = {}; quizStart = Date.now();
-      renderAll();
+      const q = allQuizzes.find(item => item.id === btn.dataset.eeQuiz);
+      if (q) prepareQuiz(q);
     });
   }
 
