@@ -19,12 +19,12 @@ export function completionSummary(data,state,assessment=window.PA_CATALOG?.asses
  return {assessments,closed,allClosed:assessments>0&&closed===assessments,sections,sectionTotal,quizzes,quizTotal,pendingSections,pendingSectionTotal,pendingQuizzes,pendingQuizTotal,remainingSections,remainingQuizzes};
 }
 export function completionLabels(s,owner=''){
- const who=owner?' ('+owner+')':'';
- if(!s)return [['—','A carregar secções'+who+'…'],['—','A carregar quizzes'+who+'…']];
+ const who=owner?' do '+owner:'';
+ if(!s)return [['—','A carregar matérias'+who+'…'],['—','A carregar quizzes'+who+'…']];
  if(!s.assessments)return [['Sem matérias','Ainda sem avaliações publicadas'],['0/0','Ainda sem quizzes publicados']];
  return [
-  [s.allClosed?'Concluído':s.pendingSections+'/'+s.pendingSectionTotal,s.allClosed?'Sem secções pendentes':'Secções revistas'+who+(s.remainingSections?' · Faltam '+s.remainingSections:' · Tudo revisto')],
-  [s.allClosed?'Concluído':s.pendingQuizzes+'/'+s.pendingQuizTotal,s.allClosed?'Sem quizzes pendentes':'Quizzes realizados'+who+(s.remainingQuizzes?' · Faltam '+s.remainingQuizzes:' · Tudo concluído')]
+  [s.allClosed?'Matérias'+who+' concluídas':s.pendingSections+'/'+s.pendingSectionTotal,s.allClosed?'Sem secções pendentes':'Secções revistas'+who+(s.remainingSections?' · Faltam '+s.remainingSections:' · Tudo revisto')],
+  [s.allClosed?'Quizzes'+who+' concluídos':s.pendingQuizzes+'/'+s.pendingQuizTotal,s.allClosed?'Sem quizzes pendentes':'Quizzes realizados'+who+(s.remainingQuizzes?' · Faltam '+s.remainingQuizzes:' · Tudo concluído')]
  ];
 }
 export function renderCompletionStats(cards,summary,owner=''){
