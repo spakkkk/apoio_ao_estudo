@@ -17,6 +17,11 @@ Usar sempre que o utilizador pedir para criar/rever materiais de estudo, adicion
    - **PDF de estudo:** contém apenas matéria completa, algoritmos de raciocínio, exemplos resolvidos, esquemas, tabelas e caixas «Li, compreendi e consigo explicar sem consultar». Nunca incluir quizzes nem grelhas de respostas no PDF.
    - **Quizzes online:** existem apenas no portal, no formato de `exam-engine.js`, com um **mínimo obrigatório de 30 quizzes por matéria/objetivo**, contendo **10 perguntas por quiz** (total mínimo de 300 perguntas por matéria/objetivo), sempre com feedback explicativo detalhado em cada questão.
 4. **Leitura visual e escaneável na «Matéria de Estudo» (`lessons`):** nunca apresentar os blocos de estudo como paredes de texto ou listas corridas densas. Estruturar sempre cada secção em **cartões temáticos**, **grelhas lado a lado** (2–3 colunas responsivas), **tabelas comparativas limpas**, **caixas de destaque** para definições/fórmulas e um **guia rápido «Como responder no teste»**, mantendo toda a informação essencial sem emojis nem ruído visual.
+5. **Adaptação ao perfil VARK do Ian (Cinestésico 7 · Auricular 5 · Visual 4 · Leitura/Escrita 1):** em cada bloco de estudo (`lessons`) incluir sempre:
+   - **Botão «Ouvir resumo»** (`window.speechSynthesis` em `pt-PT`) com botão «Parar», para aproveitar o canal Auricular (5) e evitar leitura passiva longa;
+   - **Caso prático real** (de Portugal ou do quotidiano) ligado aos conceitos do bloco;
+   - **Micro-desafio «Testa já»** (tentativa e erro com `<details>` para revelar a solução), reforçando a aprendizagem prática e cinestésica;
+   - **«Receita» passo a passo** para responder a perguntas de teste.
 
 ---
 

@@ -1,3 +1,15 @@
+window.geoSpeak = function(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'pt-PT';
+  u.rate = 1.0;
+  window.speechSynthesis.speak(u);
+};
+window.geoStopSpeak = function() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+};
+
 window.GEO_POP_CONFIG = {
   progressKey: 'geografia20261211',
   subjectName: 'Geografia A',
@@ -10,6 +22,11 @@ window.GEO_POP_CONFIG = {
       title: '1 · Assimetrias regionais e padrões de distribuição',
       html: `
         <div style="display:grid;gap:14px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" onclick="window.geoSpeak('Bloco 1. A população portuguesa distribui-se de forma desigual. A densidade populacional calcula-se dividindo a população absoluta pela área em quilómetros quadrados. A média nacional ronda os 112 habitantes por quilómetro quadrado. As principais assimetrias são Litoral versus Interior e Norte versus Sul. Os três padrões são: litoralização, concentração junto à costa; bipolarização, concentração em Lisboa e no Porto; e despovoamento do interior.')" style="padding:7px 12px;border-radius:6px;border:1px solid #2f6f4e;background:#2f6f4e;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">Ouvir resumo (pt-PT)</button>
+            <button type="button" onclick="window.geoStopSpeak()" style="padding:7px 12px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334e68;font-size:13px;cursor:pointer;">Parar áudio</button>
+          </div>
+
           <div style="background:#f4f7f5;border-left:4px solid #2f6f4e;padding:12px 14px;border-radius:6px;">
             <div style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#2f6f4e;font-weight:700;margin-bottom:4px;">Ideia-chave e fórmula</div>
             <div>A população portuguesa distribui-se de forma muito desigual. Mede-se pela <strong>densidade populacional</strong>:</div>
@@ -57,6 +74,14 @@ window.GEO_POP_CONFIG = {
               </tr>
             </tbody>
           </table>
+
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;background:#f8fafc;font-size:14px;">
+            <strong style="color:#1f3a52;">Caso real em Portugal:</strong> compara <strong>Gondomar / Porto</strong> (centenas a milhares de hab./km², na AMP) com <strong>Mértola</strong> no Alentejo (menos de 5 hab./km²). A média nacional (112 hab./km²) esconde este contraste extremo.
+            <details style="margin-top:8px;">
+              <summary style="cursor:pointer;font-weight:700;color:#2f6f4e;">Testa já: Um concelho tem 60 000 habitantes e 300 km². Qual é a densidade? (clica para confirmar)</summary>
+              <div style="margin-top:6px;color:#334e68;">DP = 60 000 ÷ 300 = <strong>200 hab./km²</strong> (acima da média nacional).</div>
+            </details>
+          </div>
         </div>
       `
     },
@@ -65,6 +90,11 @@ window.GEO_POP_CONFIG = {
       title: '2 · Fatores naturais e humanos (atrativos e repulsivos)',
       html: `
         <div style="display:grid;gap:14px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" onclick="window.geoSpeak('Bloco 2. A distribuição da população explica-se por fatores naturais e humanos, que podem ser atrativos ou repulsivos. Naturais atrativos: relevo plano, clima ameno, solos férteis, água e proximidade do mar. Naturais repulsivos: relevo montanhoso, clima rigoroso e solos pobres. Humanos atrativos: emprego, transportes, universidades e hospitais. Humanos repulsivos: desemprego, isolamento e fecho de serviços. Hoje, os fatores humanos têm maior peso.')" style="padding:7px 12px;border-radius:6px;border:1px solid #2f6f4e;background:#2f6f4e;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">Ouvir resumo (pt-PT)</button>
+            <button type="button" onclick="window.geoStopSpeak()" style="padding:7px 12px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334e68;font-size:13px;cursor:pointer;">Parar áudio</button>
+          </div>
+
           <div style="background:#f4f7f5;border-left:4px solid #2f6f4e;padding:12px 14px;border-radius:6px;">
             A distribuição resulta da interação entre <strong>fatores naturais</strong> e <strong>fatores humanos</strong>. Cada um pode ser <strong>atrativo</strong> (fixa população) ou <strong>repulsivo</strong> (afasta população). Hoje, os <strong>fatores humanos têm maior peso</strong>.
           </div>
@@ -100,8 +130,16 @@ window.GEO_POP_CONFIG = {
           </table>
 
           <div style="background:#eef4f8;border-radius:8px;padding:12px 14px;font-size:14px;">
-            <strong style="color:#1f3a52;">Como responder no teste (4 passos):</strong>
+            <strong style="color:#1f3a52;">Receita para responder no teste (4 passos):</strong>
             <span style="color:#334e68;"> 1) Identifica a região → 2) Indica se a densidade é alta ou baixa → 3) Combina 1 fator natural + 2 fatores humanos (atrativos ou repulsivos) → 4) Fecha com a consequência demográfica.</span>
+          </div>
+
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;background:#f8fafc;font-size:14px;">
+            <strong style="color:#1f3a52;">Caso real:</strong> Uma família jovem muda-se de uma aldeia em Trás-os-Montes para a Área Metropolitana do Porto porque fechou a escola primária e surgiu emprego qualificado no Porto.
+            <details style="margin-top:8px;">
+              <summary style="cursor:pointer;font-weight:700;color:#2f6f4e;">Testa já: Classifica os fatores presentes neste caso (clica para confirmar)</summary>
+              <div style="margin-top:6px;color:#334e68;">Fecho da escola = <strong>fator humano repulsivo</strong>; emprego qualificado no Porto = <strong>fator humano atrativo</strong>.</div>
+            </details>
           </div>
         </div>
       `
@@ -111,6 +149,11 @@ window.GEO_POP_CONFIG = {
       title: '3 · Capacidade de carga humana do território',
       html: `
         <div style="display:grid;gap:14px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" onclick="window.geoSpeak('Bloco 3. A capacidade de carga humana é o número máximo de habitantes que um território suporta de forma sustentável, sem degradar o ambiente nem a qualidade de vida. No litoral há sobrecarga: rendas altas, trânsito, poluição e serviços saturados. No interior há subaproveitamento: abandono de terras, maior risco de incêndios rurais e encerramento de serviços.')" style="padding:7px 12px;border-radius:6px;border:1px solid #2f6f4e;background:#2f6f4e;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">Ouvir resumo (pt-PT)</button>
+            <button type="button" onclick="window.geoStopSpeak()" style="padding:7px 12px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334e68;font-size:13px;cursor:pointer;">Parar áudio</button>
+          </div>
+
           <div style="background:#f4f7f5;border-left:4px solid #2f6f4e;padding:12px 14px;border-radius:6px;">
             <div style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#2f6f4e;font-weight:700;margin-bottom:4px;">Definição</div>
             <div>A <strong>capacidade de carga humana</strong> é o número máximo de habitantes que um território consegue suportar de forma sustentável (recursos, infraestruturas e serviços), sem degradar o ambiente nem a qualidade de vida.</div>
@@ -136,6 +179,14 @@ window.GEO_POP_CONFIG = {
               </div>
             </div>
           </div>
+
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;background:#f8fafc;font-size:14px;">
+            <strong style="color:#1f3a52;">Caso real:</strong> Nas horas de ponta, os acessos a Lisboa e ao Porto ficam congestionados enquanto no interior milhares de hectares de floresta ficam sem gestão.
+            <details style="margin-top:8px;">
+              <summary style="cursor:pointer;font-weight:700;color:#2f6f4e;">Testa já: Em 1 frase, diz porque é que isto compromete a capacidade de carga (clica para confirmar)</summary>
+              <div style="margin-top:6px;color:#334e68;">O litoral sofre <strong>sobrecarga</strong> (saturação de infraestruturas e poluição) e o interior sofre <strong>abandono</strong> (aumento do risco de incêndios e fecho de serviços).</div>
+            </details>
+          </div>
         </div>
       `
     },
@@ -144,6 +195,11 @@ window.GEO_POP_CONFIG = {
       title: '4 · Medidas de coesão territorial e ordenamento do território',
       html: `
         <div style="display:grid;gap:14px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" onclick="window.geoSpeak('Bloco 4. Para corrigir assimetrias aplicam-se medidas de coesão territorial, para reduzir desigualdades entre regiões, e de ordenamento do território, para planear o uso do solo, como o PDM. Exemplos de medidas para fixar população no interior: benefícios fiscais para empresas, teletrabalho, fibra ótica e 5G, melhoria ferroviária, habitação jovem acessível, escolas e centros de saúde de proximidade e reforço das cidades médias.')" style="padding:7px 12px;border-radius:6px;border:1px solid #2f6f4e;background:#2f6f4e;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">Ouvir resumo (pt-PT)</button>
+            <button type="button" onclick="window.geoStopSpeak()" style="padding:7px 12px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334e68;font-size:13px;cursor:pointer;">Parar áudio</button>
+          </div>
+
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">
             <div style="background:#f4f7f5;border-left:4px solid #2f6f4e;padding:11px 14px;border-radius:6px;">
               <strong style="color:#1f3a52;">Coesão territorial</strong><br>
@@ -168,6 +224,14 @@ window.GEO_POP_CONFIG = {
               <div style="font-weight:700;color:#2f6f4e;margin-bottom:4px;">Serviços e habitação</div>
               <div style="font-size:14px;color:#334e68;">Reforço de escolas e centros de saúde, apoios à habitação jovem, reabilitação urbana e cidades médias como polos regionais.</div>
             </div>
+          </div>
+
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;background:#f8fafc;font-size:14px;">
+            <strong style="color:#1f3a52;">Caso prático:</strong> Imagina que és presidente da Câmara de um município do interior e queres fixar 50 famílias jovens.
+            <details style="margin-top:8px;">
+              <summary style="cursor:pointer;font-weight:700;color:#2f6f4e;">Testa já: Escolhe 3 medidas concretas antes de ver a resposta (clica para confirmar)</summary>
+              <div style="margin-top:6px;color:#334e68;">Exemplo de resposta completa: 1) <strong>IRC reduzido</strong> e espaços de coworking/fibra ótica para atrair emprego e teletrabalho; 2) <strong>Apoio à habitação jovem</strong> e reabilitação de casas; 3) <strong>Garantia de escola, creche e centro de saúde</strong> abertos.</div>
+            </details>
           </div>
         </div>
       `
