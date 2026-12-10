@@ -3,6 +3,8 @@ export function mountExamEngine(config) {
   const ROOT = document.body.dataset.root || '../../../';
   const PKEY = config.progressKey;
   let state = { read: [], history: [], drafts: {} };
+  let cloudReady = false;
+  let submitting = false;
   let activeQuiz = null, quizStart = 0, qIdx = 0, answers = {};
 
   const fmtSec = sec => {
@@ -11,6 +13,34 @@ export function mountExamEngine(config) {
     const m = Math.floor(n / 60), s = Math.floor(n % 60);
     return m > 0 ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
   };
+
+  function showToast(message, opts = {}) {
+    let stack = document.querySelector('.pa-toast-stack');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.className = 'pa-toast-stack';
+      stack.setAttribute('aria-live', 'polite');
+      document.body.appendChild(stack);
+    }
+    const toast = document.createElement('div');
+    toast.className = 'pa-toast';
+    const text = document.createElement('span');
+    text.textContent = message;
+    toast.appendChild(text);
+    let timer = null;
+    const remove = () => { if (timer) clearTimeout(timer); toast.remove(); };
+    if (typeof opts.onUndo === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pa-toast-undo';
+      btn.textContent = opts.undoLabel || 'Desfazer';
+      btn.onclick = () => { remove(); opts.onUndo(); };
+      toast.appendChild(btn);
+    }
+    stack.appendChild(toast);
+    timer = setTimeout(remove, opts.duration || 5000);
+  }
+  window.paToast = showToast;
 
   function loadFromCloud() {
     const api = window.IanCloud;
@@ -22,6 +52,7 @@ export function mountExamEngine(config) {
       history: Array.isArray(bucket.history) ? bucket.history : [],
       drafts: bucket.drafts && typeof bucket.drafts === 'object' ? bucket.drafts : {}
     };
+    cloudReady = true;
     renderAll();
   }
 
@@ -65,7 +96,7 @@ export function mountExamEngine(config) {
             <h2 style="margin:0;">${activeQuiz.title}</h2>
             <button class="btn" id="ee-back">← Voltar</button>
           </div>
-          <p class="muted">Pergunta ${qIdx + 1} de ${activeQuiz.questions.length}</p>
+          <p class="muted ee-stats">Pergunta ${qIdx + 1} de ${activeQuiz.questions.length}</p>
           <p style="font-size:1.05rem;font-weight:600;">${q.q}</p>
           <div id="ee-opts" style="display:grid;gap:.5rem;margin:1rem 0;">
             ${q.options.map((o, i) => `<button class="btn ${chosen === i ? 'primary' : ''}" data-opt="${i}" style="text-align:left;">${o}</button>`).join('')}
@@ -82,24 +113,33 @@ export function mountExamEngine(config) {
       if (document.getElementById('ee-prev')) document.getElementById('ee-prev').onclick = () => { qIdx--; renderAll(); };
       if (document.getElementById('ee-next')) document.getElementById('ee-next').onclick = () => { qIdx++; renderAll(); };
       if (document.getElementById('ee-finish')) document.getElementById('ee-finish').onclick = () => {
+        if (submitting) return;
+        submitting = true;
         const elapsed = Math.max(1, Math.round((Date.now() - quizStart) / 1000));
         let score = 0;
         activeQuiz.questions.forEach((item, idx) => { if (answers[idx] === item.answer) score++; });
+        const finishedTitle = activeQuiz.title;
+        const maxQ = activeQuiz.questions.length;
         state.history.push({
           quizId: activeQuiz.id,
-          title: activeQuiz.title,
+          title: finishedTitle,
           at: new Date().toISOString(),
           score,
-          max: activeQuiz.questions.length,
+          max: maxQ,
           elapsed
         });
         saveToCloud();
-        alert(`Resultado: ${score}/${activeQuiz.questions.length} · Tempo: ${fmtSec(elapsed)}`);
         activeQuiz = null;
+        submitting = false;
         renderAll();
+        showToast(`${finishedTitle}: ${score}/${maxQ} · Tempo: ${fmtSec(elapsed)}`, { duration: 6000 });
       };
       return;
     }
+
+    const statsHtml = cloudReady
+      ? `<strong class="ee-stats">Secções revistas: ${state.read.length}/${totalLessons} · Quizzes concluídos: ${doneQuizzes}/${allQuizzes.length}</strong>`
+      : `<span class="pa-skeleton" style="width:280px;height:18px;">A carregar progresso...</span>`;
 
     view.innerHTML = `
       <section class="page-intro">
@@ -110,8 +150,8 @@ export function mountExamEngine(config) {
           <a class="btn" href="../index.html">← Voltar a ${config.subjectName}</a>
         </div>
       </section>
-      <section class="panel" style="margin:1rem 0;">
-        <strong>Secções revistas: ${state.read.length}/${totalLessons} · Quizzes concluídos: ${doneQuizzes}/${allQuizzes.length}</strong>
+      <section class="panel" style="margin:1rem 0;" aria-busy="${cloudReady ? 'false' : 'true'}">
+        ${statsHtml}
       </section>
       <section class="panel">
         <h2>Matéria de Estudo</h2>
@@ -134,7 +174,7 @@ export function mountExamEngine(config) {
               const best = tries.length ? Math.max(...tries.map(t => t.score)) + '/' + q.questions.length : 'Por iniciar';
               return `<div style="border:1px solid #d9e1ee;border-radius:10px;padding:.75rem;">
                 <strong>${q.title}</strong>
-                <p class="muted" style="margin:.35rem 0;">Tentativas: ${tries.length} · Melhor: ${best}</p>
+                <p class="muted ee-stats" style="margin:.35rem 0;">Tentativas: ${tries.length} · Melhor: ${best}</p>
                 <button class="btn primary" data-ee-quiz="${q.id}">Iniciar quiz</button>
               </div>`;
             }).join('')}
@@ -144,9 +184,19 @@ export function mountExamEngine(config) {
 
     view.querySelectorAll('[data-ee-read]').forEach(cb => cb.onchange = () => {
       const id = cb.dataset.eeRead;
-      state.read = cb.checked ? [...new Set([...state.read, id])] : state.read.filter(x => x !== id);
+      const prevRead = [...state.read];
+      const checked = cb.checked;
+      state.read = checked ? [...new Set([...state.read, id])] : state.read.filter(x => x !== id);
       saveToCloud();
       renderAll();
+      showToast(checked ? 'Secção marcada como revista.' : 'Secção desmarcada.', {
+        undoLabel: 'Desfazer',
+        onUndo: () => {
+          state.read = prevRead;
+          saveToCloud();
+          renderAll();
+        }
+      });
     });
     view.querySelectorAll('[data-ee-quiz]').forEach(btn => btn.onclick = () => {
       activeQuiz = allQuizzes.find(q => q.id === btn.dataset.eeQuiz);
@@ -160,4 +210,5 @@ export function mountExamEngine(config) {
   renderAll();
   window.addEventListener('ian-study-ready', loadFromCloud);
   if (window.IanCloud) loadFromCloud();
+  setTimeout(() => { if (!cloudReady) { cloudReady = true; renderAll(); } }, 2500);
 }
