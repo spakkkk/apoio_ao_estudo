@@ -83,6 +83,7 @@ export function mountExamEngine(config) {
   function renderAll() {
     const view = document.getElementById('view');
     if (!view) return;
+    document.body.classList.toggle('ee-focus-mode', Boolean(activeQuiz));
     const totalLessons = (config.lessons || []).length;
     const allQuizzes = (config.groups || []).flatMap(g => g.quizzes || []);
     const doneQuizzes = new Set(state.history.map(h => h.quizId)).size;
@@ -90,22 +91,36 @@ export function mountExamEngine(config) {
     if (activeQuiz) {
       const q = activeQuiz.questions[qIdx];
       const chosen = answers[qIdx];
+      const answered = chosen !== undefined;
+      const pct = Math.round(((qIdx + 1) / activeQuiz.questions.length) * 100);
       view.innerHTML = `
-        <section class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-            <h2 style="margin:0;">${activeQuiz.title}</h2>
-            <button class="btn" id="ee-back">← Voltar</button>
+        <section class="panel ee-focus-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:.75rem;">
+            <div>
+              <span class="eyebrow">Modo Foco · ${config.subjectName}</span>
+              <h2 style="margin:.2rem 0 0;">${activeQuiz.title}</h2>
+            </div>
+            <button class="btn" id="ee-back">← Sair</button>
           </div>
-          <p class="muted ee-stats">Pergunta ${qIdx + 1} de ${activeQuiz.questions.length}</p>
-          <p style="font-size:1.05rem;font-weight:600;">${q.q}</p>
-          <div id="ee-opts" style="display:grid;gap:.5rem;margin:1rem 0;">
-            ${q.options.map((o, i) => `<button class="btn ${chosen === i ? 'primary' : ''}" data-opt="${i}" style="text-align:left;">${o}</button>`).join('')}
+          <div class="ee-progress-track" aria-hidden="true"><span style="width:${pct}%"></span></div>
+          <p class="muted ee-stats" style="margin:.5rem 0 1rem;">Pergunta ${qIdx + 1} de ${activeQuiz.questions.length}</p>
+          <p style="font-size:1.1rem;font-weight:600;line-height:1.45;">${q.q}</p>
+          <div id="ee-opts" style="display:grid;gap:.6rem;margin:1.1rem 0;">
+            ${q.options.map((o, i) => {
+              let cls = 'btn ee-opt';
+              if (answered) {
+                if (i === q.answer) cls += ' ee-opt-correct';
+                else if (i === chosen) cls += ' ee-opt-wrong';
+              }
+              return `<button class="${cls}" data-opt="${i}" ${answered ? 'disabled' : ''}>${o}</button>`;
+            }).join('')}
           </div>
-          <div style="display:flex;gap:.5rem;">
-            ${qIdx > 0 ? '<button class="btn" id="ee-prev">Anterior</button>' : ''}
-            ${qIdx < activeQuiz.questions.length - 1
-              ? '<button class="btn primary" id="ee-next">Seguinte</button>'
-              : '<button class="btn primary" id="ee-finish">Terminar e guardar</button>'}
+          ${answered && q.explanation ? `<div class="ee-feedback ${chosen === q.answer ? 'is-ok' : 'is-err'}"><strong>${chosen === q.answer ? 'Correto!' : 'Quase lá:'}</strong> ${q.explanation}</div>` : ''}
+          <div style="display:flex;justify-content:space-between;gap:.5rem;margin-top:1.25rem;">
+            <div>${qIdx > 0 ? '<button class="btn" id="ee-prev">← Anterior</button>' : ''}</div>
+            <div>${qIdx < activeQuiz.questions.length - 1
+              ? '<button class="btn primary" id="ee-next">Seguinte →</button>'
+              : '<button class="btn primary" id="ee-finish">Terminar e guardar</button>'}</div>
           </div>
         </section>`;
       document.getElementById('ee-back').onclick = () => { activeQuiz = null; renderAll(); };
@@ -137,8 +152,12 @@ export function mountExamEngine(config) {
       return;
     }
 
+    const nextQuiz = allQuizzes.find(q => !state.history.some(h => h.quizId === q.id)) || allQuizzes[0];
     const statsHtml = cloudReady
-      ? `<strong class="ee-stats">Secções revistas: ${state.read.length}/${totalLessons} · Quizzes concluídos: ${doneQuizzes}/${allQuizzes.length}</strong>`
+      ? `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+          <strong class="ee-stats">Secções revistas: ${state.read.length}/${totalLessons} · Quizzes concluídos: ${doneQuizzes}/${allQuizzes.length}</strong>
+          ${nextQuiz ? `<button class="btn primary" id="ee-next-step">Próximo passo: ${nextQuiz.title} →</button>` : ''}
+        </div>`
       : `<span class="pa-skeleton" style="width:280px;height:18px;">A carregar progresso...</span>`;
 
     view.innerHTML = `
@@ -182,6 +201,10 @@ export function mountExamEngine(config) {
         </section>`).join('')}
     `;
 
+    const nextStepBtn = document.getElementById('ee-next-step');
+    if (nextStepBtn && nextQuiz) {
+      nextStepBtn.onclick = () => { activeQuiz = nextQuiz; qIdx = 0; answers = {}; quizStart = Date.now(); renderAll(); };
+    }
     view.querySelectorAll('[data-ee-read]').forEach(cb => cb.onchange = () => {
       const id = cb.dataset.eeRead;
       const prevRead = [...state.read];
