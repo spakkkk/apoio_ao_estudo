@@ -8,6 +8,9 @@ import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/fireba
 import {getFirestore,doc,getDocFromServer,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const config={apiKey:'AIzaSyC7qmpQmNAA1Y5WDmtKvamS1k4k7qcELNI',authDomain:'apoio-ao-estudo.firebaseapp.com',projectId:'apoio-ao-estudo',storageBucket:'apoio-ao-estudo.firebasestorage.app',messagingSenderId:'740789054680',appId:'1:740789054680:web:c068304d0b8bbcf96a3bad'};
+const IAN_UID="e8qdr6yFCXYkZco5QZafsswdRkZ2";
+const SUPERVISOR_UID="6X1jNaIZgMNO6CgkMXndkAHiB1m1";
+const SIM_KEY="pa_sim_ian";
 const root=new URL("../",import.meta.url),blank=()=>({read:[],plan:[],history:[],drafts:{}});
 function validate(s){if(!s||!Array.isArray(s.read)||!Array.isArray(s.plan)||!Array.isArray(s.history)||!s.drafts||typeof s.drafts!=="object"||Array.isArray(s.drafts))return blank();return s;}
 
@@ -21,17 +24,48 @@ async function _start(){
   const user=await new Promise((resolve,reject)=>{const unsub=onAuthStateChanged(auth,u=>{unsub();resolve(u);},reject);});
   if(!user){location.replace(new URL("login.html",root));await new Promise(()=>{});}
 
-  const supervisor=user.uid==="6X1jNaIZgMNO6CgkMXndkAHiB1m1";
-  const key="ian-study-portal-v1:"+user.uid,pendingKey=key+":pending";
-  const reference=doc(db,"users",user.uid,"progresso","portal");
+  const realSupervisor=user.uid===SUPERVISOR_UID;
+  const simIan=realSupervisor&&sessionStorage.getItem(SIM_KEY)==="1";
+  const supervisor=realSupervisor&&!simIan;
+  const effectiveUid=simIan?IAN_UID:user.uid;
+  const key=simIan?"ian-study-portal-v1:sim-ian":"ian-study-portal-v1:"+user.uid;
+  const pendingKey=key+":pending";
+  const reference=doc(db,"users",effectiveUid,"progresso","portal");
   localStorage.removeItem(pendingKey);
 
   let pending=null,running=null,timeout=null,journal=null,currentState=blank();
   document.querySelectorAll('[data-pa-account-bar]').forEach(n=>n.remove());
   const {bar,message,button}=createAccountBar();
   bar.dataset.paAccountBar='1';
-  button("Sincronizar",()=>flush().catch(e=>message("Erro ao guardar: "+e.message)));
-  button("Terminar sessão",async()=>{try{await flush();await signOut(auth);}catch(e){alert("A sessão não foi terminada: "+e.message);}});
+
+  if(realSupervisor){
+    if(simIan){
+      bar.style.background="#1e3a8a";
+      bar.style.color="#fff";
+      button("Sair da simulação do Ian",()=>{
+        sessionStorage.removeItem(SIM_KEY);
+        localStorage.removeItem("ian-study-portal-v1:sim-ian");
+        location.reload();
+      });
+    }else{
+      button("Simular conta do Ian",()=>{
+        sessionStorage.setItem(SIM_KEY,"1");
+        location.reload();
+      });
+    }
+  }
+
+  if(!simIan){
+    button("Sincronizar",()=>flush().catch(e=>message("Erro ao guardar: "+e.message)));
+  }
+  button("Terminar sessão",async()=>{
+    try{
+      sessionStorage.removeItem(SIM_KEY);
+      localStorage.removeItem("ian-study-portal-v1:sim-ian");
+      if(!simIan)await flush();
+      await signOut(auth);
+    }catch(e){alert("A sessão não foi terminada: "+e.message);}
+  });
   document.body.prepend(bar);
   const oldExit=document.getElementById("sair");
   if(oldExit){const legacyBar=oldExit.closest('[aria-label="Sessão do utilizador"]');if(legacyBar)legacyBar.remove();else oldExit.hidden=true;}
@@ -39,6 +73,10 @@ async function _start(){
   function queue(state){
     currentState=validate(state);
     localStorage.setItem(key,JSON.stringify(currentState));
+    if(simIan){
+      message("Simulação da conta do Ian (sem registo na nuvem).");
+      return;
+    }
     journal?.capture(currentState);
     pending=JSON.stringify(currentState);
     message("A guardar na nuvem…");
@@ -47,6 +85,7 @@ async function _start(){
   }
 
   async function flush(){
+    if(simIan)return;
     clearTimeout(timeout);
     if(running){await running;if(pending)return flush();return;}
     if(!pending)return;
@@ -72,18 +111,22 @@ async function _start(){
     if(pending)return flush();
   }
 
-  message("A carregar da nuvem…");
+  message(simIan?"A carregar simulação do Ian…":"A carregar da nuvem…");
   let snapshot;
   try{snapshot=await getDocFromServer(reference);}catch(e){
-    if(supervisor&&e.code==="permission-denied")throw Error("Sem permissão no Firestore para a conta de acompanhamento.");
+    if(realSupervisor&&e.code==="permission-denied")throw Error("Sem permissão no Firestore para a conta de acompanhamento.");
     throw e;
   }
   currentState=snapshot.exists()?validate(JSON.parse(snapshot.data().state)):blank();
   localStorage.setItem(key,JSON.stringify(currentState));
-  journal=createJournal(key,currentState);
-  journal.visit();
-  queue(currentState);
-  await flush().catch(()=>{});
+  if(simIan){
+    message("Simulação da conta do Ian (sem registo na nuvem).");
+  }else{
+    journal=createJournal(key,currentState);
+    journal.visit();
+    queue(currentState);
+    await flush().catch(()=>{});
+  }
 
   window.addEventListener("online",()=>flush().catch(()=>{}));
   onAuthStateChanged(auth,u=>{if(!u||u.uid!==user.uid)location.replace(new URL("login.html",root));});
@@ -92,11 +135,11 @@ async function _start(){
     if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target==="_blank"||a.hasAttribute("download"))return;
     const dest=new URL(a.href,location.href);
     if(dest.origin!==location.origin||dest.pathname===location.pathname)return;
-    if(pending||running){e.preventDefault();flush().finally(()=>location.assign(dest.href));}
+    if(!simIan&&(pending||running)){e.preventDefault();flush().finally(()=>location.assign(dest.href));}
   },true);
 
   const getState=()=>{try{return JSON.parse(localStorage.getItem(key)||"null")||currentState;}catch{return currentState;}};
-  const api={key,queue,flush,supervisor,getState};
+  const api={key,queue,flush,supervisor,simIan,getState};
   window.IanCloud=api;
   enhancePortal(api,bar);
   enhanceDashboard(api);

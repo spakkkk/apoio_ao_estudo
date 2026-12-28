@@ -6,7 +6,6 @@ const cfg={apiKey:'AIzaSyC7qmpQmNAA1Y5WDmtKvamS1k4k7qcELNI',authDomain:'apoio-ao
 const SUPERVISOR='6X1jNaIZgMNO6CgkMXndkAHiB1m1';
 const PERIODS=['1.º Período','2.º Período','3.º Período'];
 const SHORT_P={'1.º Período':'1.º P.','2.º Período':'2.º P.','3.º Período':'3.º P.'};
-const PREVIEW_KEY='pa_preview_as_ian';
 
 const app=getApps().length?getApp():initializeApp(cfg);
 const auth=getAuth(app);
@@ -14,9 +13,9 @@ const db=getFirestore(app);
 
 let finalsMap={};
 let goalsMap={};
+let entriesList=[];
 let unsub=null;
 let scheduled=false;
-let currentUid=null;
 
 function injectStyles(){
   if(document.getElementById('student-finals-css'))return;
@@ -25,7 +24,7 @@ function injectStyles(){
   st.textContent=`
     body[data-page="home"] .subject.has-split-grade{
       display:grid !important;
-      grid-template-columns:minmax(0,2fr) minmax(96px,1fr);
+      grid-template-columns:minmax(0,2fr) minmax(118px,1fr);
       gap:0;
       padding:0 !important;
       overflow:hidden;
@@ -43,65 +42,80 @@ function injectStyles(){
       align-items:center;
       justify-content:center;
       text-align:center;
-      padding:14px 10px;
-      background:rgba(0,0,0,.18);
+      padding:12px 10px;
+      background:rgba(0,0,0,.22);
       border-left:1px solid rgba(255,255,255,.22);
       color:#fff;
       font-variant-numeric:tabular-nums;
-      gap:4px;
+      gap:3px;
     }
-    body[data-page="home"] .subj-grade-period{
-      font-size:.68rem;
-      font-weight:700;
+    body[data-page="home"] .subj-obj-lbl{
+      font-size:.66rem;
+      font-weight:800;
       letter-spacing:.08em;
       text-transform:uppercase;
-      opacity:.85;
+      opacity:.88;
     }
-    body[data-page="home"] .subj-grade-val{
-      font-size:2.1rem;
-      font-weight:800;
-      line-height:1.05;
+    body[data-page="home"] .subj-obj-val{
+      font-size:2.15rem;
+      font-weight:900;
+      line-height:1;
       letter-spacing:-.02em;
-    }
-    body[data-page="home"] .subj-grade-goal{
-      margin-top:4px;
-      font-size:.74rem;
-      font-weight:700;
-      padding:3px 8px;
-      border-radius:999px;
-      background:rgba(255,255,255,.18);
       color:#fff;
+      margin-bottom:4px;
+    }
+    body[data-page="home"] .subj-metrics{
+      width:100%;
+      display:flex;
+      flex-direction:column;
+      gap:3px;
+      padding-top:6px;
+      border-top:1px solid rgba(255,255,255,.2);
+      font-size:.72rem;
+      line-height:1.25;
+    }
+    body[data-page="home"] .subj-m-row{
+      display:flex;
+      justify-content:space-between;
+      gap:6px;
       white-space:nowrap;
     }
-    body[data-page="home"] .subj-grade-col.tone-ok .subj-grade-val{color:#bbf7d0;}
-    body[data-page="home"] .subj-grade-col.tone-mid .subj-grade-val{color:#fde68a;}
-    body[data-page="home"] .subj-grade-col.tone-low .subj-grade-val{color:#fecaca;}
-    #ian-preview-bar{
-      display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
-      padding:8px 16px;background:#1e3a8a;color:#fff;font-size:.86rem;font-weight:600;
+    body[data-page="home"] .subj-m-row span{opacity:.82;}
+    body[data-page="home"] .subj-m-row strong{font-weight:800;}
+    body[data-page="home"] .subj-m-need{
+      margin-top:3px;
+      padding:3px 7px;
+      border-radius:999px;
+      background:rgba(255,255,255,.18);
+      font-size:.72rem;
+      font-weight:800;
     }
-    #ian-preview-bar a,#ian-preview-bar button{
-      background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.32);
-      border-radius:999px;padding:4px 12px;font-size:.8rem;font-weight:700;cursor:pointer;text-decoration:none;
-    }
-    #ian-preview-bar a:hover,#ian-preview-bar button:hover{background:rgba(255,255,255,.28);}
-    #btn-preview-ian{
-      background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:999px;
-      padding:5px 12px;font-size:.82rem;font-weight:700;cursor:pointer;
-    }
-    #btn-preview-ian:hover{background:#dbeafe;}
+    body[data-page="home"] .subj-m-need.ok{background:rgba(187,247,208,.26);color:#bbf7d0;}
+    body[data-page="home"] .subj-m-need.warn{background:rgba(253,230,138,.25);color:#fde68a;}
+    body[data-page="home"] .subj-m-need.high{background:rgba(254,202,202,.25);color:#fecaca;}
   `;
   document.head.append(st);
 }
 
 function gradeTone(n){
-  if(n>=14)return {bg:'#ecfdf5',fg:'#166534',bd:'#bbf7d0',cls:'tone-ok'};
-  if(n>=10)return {bg:'#fffbeb',fg:'#92400e',bd:'#fde68a',cls:'tone-mid'};
-  return {bg:'#fef2f2',fg:'#991b1b',bd:'#fecaca',cls:'tone-low'};
+  if(n>=14)return {bg:'#ecfdf5',fg:'#166534',bd:'#bbf7d0'};
+  if(n>=10)return {bg:'#fffbeb',fg:'#92400e',bd:'#fde68a'};
+  return {bg:'#fef2f2',fg:'#991b1b',bd:'#fecaca'};
 }
 
 function fmtNum(n){
   return Number.isInteger(n)?String(n):n.toFixed(1);
+}
+
+function weightedStats(list){
+  let sum=0,wSum=0;
+  for(const item of list){
+    const score=Number(item.score);
+    const w=Number(item.weight);
+    const weight=Number.isFinite(w)&&w>0?w:1;
+    if(Number.isFinite(score)){sum+=score*weight;wSum+=weight;}
+  }
+  return {avg:wSum>0?sum/wSum:null,sum,wSum,count:list.length};
 }
 
 function subjectList(){
@@ -113,6 +127,12 @@ function subjectList(){
     {id:'ingles',name:'Inglês'},
     {id:'filosofia',name:'Filosofia'}
   ];
+}
+
+function activePeriodFor(subId){
+  if(finalsMap[subId+'|2.º Período']!==undefined&&finalsMap[subId+'|2.º Período']!==null)return '3.º Período';
+  if(finalsMap[subId+'|1.º Período']!==undefined&&finalsMap[subId+'|1.º Período']!==null)return '2.º Período';
+  return '1.º Período';
 }
 
 function renderNotasFinals(){
@@ -169,24 +189,44 @@ function renderHomeFinals(){
     const sub=subs.find(s=>s.name===title||(href&&(href.includes('/'+s.id+'/')||href.endsWith('/'+s.id))));
     if(!sub)return;
 
-    // Remove legacy pill if any
     card.querySelector('.home-final-pill')?.remove();
 
-    let latestPeriod=null;
-    let latestVal=null;
-    for(let i=PERIODS.length-1;i>=0;i--){
-      const p=PERIODS[i];
-      const v=finalsMap[sub.id+'|'+p];
-      if(v!==undefined&&v!==null&&Number.isFinite(Number(v))){
-        latestPeriod=p;
-        latestVal=Number(v);
-        break;
+    const curP=activePeriodFor(sub.id);
+    const shortCur=SHORT_P[curP];
+    const goalRaw=goalsMap[sub.id+'|'+curP];
+    const goal=goalRaw!==undefined&&goalRaw!==null&&Number.isFinite(Number(goalRaw))?Number(goalRaw):null;
+
+    const pEntries=entriesList
+      .filter(e=>e.subject===sub.id&&e.period===curP)
+      .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+    const lastTest=pEntries.length&&Number.isFinite(Number(pEntries[0].score))?Number(pEntries[0].score):null;
+    const stats=weightedStats(pEntries);
+
+    // Fallback reference: previous period final if current period has no tests yet
+    const prevFinalRaw=curP==='2.º Período'?finalsMap[sub.id+'|1.º Período']:curP==='3.º Período'?finalsMap[sub.id+'|2.º Período']:null;
+    const prevFinal=prevFinalRaw!==undefined&&prevFinalRaw!==null&&Number.isFinite(Number(prevFinalRaw))?Number(prevFinalRaw):null;
+
+    let needText='—';
+    let needCls='';
+    if(goal!==null){
+      if(stats.avg===null){
+        needText=`Precisa: ${fmtNum(goal)}`;
+        needCls='warn';
+      }else if(stats.avg>=goal){
+        needText='✓ No alvo';
+        needCls='ok';
+      }else{
+        const nextW=stats.wSum/Math.max(1,stats.count);
+        const needed=(goal*(stats.wSum+nextW)-stats.sum)/nextW;
+        if(needed>20){
+          needText='Precisa: >20';
+          needCls='high';
+        }else{
+          needText=`Precisa: ${needed.toFixed(1)}`;
+          needCls=needed>=16?'high':'warn';
+        }
       }
     }
-    const pIdx=latestPeriod?PERIODS.indexOf(latestPeriod):0;
-    const nextPeriod=latestPeriod?(pIdx<PERIODS.length-1?PERIODS[pIdx+1]:null):'2.º Período';
-    const nextGoalRaw=nextPeriod?goalsMap[sub.id+'|'+nextPeriod]:null;
-    const nextGoal=nextGoalRaw!==undefined&&nextGoalRaw!==null&&Number.isFinite(Number(nextGoalRaw))?Number(nextGoalRaw):null;
 
     if(!card.classList.contains('has-split-grade')){
       const mainCol=document.createElement('div');
@@ -199,63 +239,24 @@ function renderHomeFinals(){
     }
 
     const gradeCol=card.querySelector('.subj-grade-col');
-    gradeCol.classList.remove('tone-ok','tone-mid','tone-low');
-    if(latestVal!==null){
-      gradeCol.classList.add(gradeTone(latestVal).cls);
-      const goalHtml=nextGoal!==null?`<span class="subj-grade-goal">Obj. ${SHORT_P[nextPeriod]}: ${fmtNum(nextGoal)}</span>`:'';
-      gradeCol.innerHTML=`<span class="subj-grade-period">${SHORT_P[latestPeriod]}</span><strong class="subj-grade-val">${fmtNum(latestVal)}</strong>${goalHtml}`;
-    }else{
-      const goalHtml=nextGoal!==null?`<span class="subj-grade-goal">Obj. ${SHORT_P[nextPeriod]}: ${fmtNum(nextGoal)}</span>`:'';
-      gradeCol.innerHTML=`<span class="subj-grade-period">1.º P.</span><strong class="subj-grade-val">—</strong>${goalHtml}`;
-    }
+    const prevLabel=stats.avg!==null?'Previsão':(prevFinal!==null?(curP==='2.º Período'?'1.º P.':'2.º P.'):'Previsão');
+    const prevValStr=stats.avg!==null?stats.avg.toFixed(1):(prevFinal!==null?fmtNum(prevFinal):'—');
+
+    gradeCol.innerHTML=`
+      <span class="subj-obj-lbl">OBJ. ${shortCur}</span>
+      <strong class="subj-obj-val">${goal!==null?fmtNum(goal):'—'}</strong>
+      <div class="subj-metrics">
+        <div class="subj-m-row"><span>Últ. teste</span><strong>${lastTest!==null?fmtNum(lastTest):'—'}</strong></div>
+        <div class="subj-m-row"><span>${prevLabel}</span><strong>${prevValStr}</strong></div>
+      </div>
+      <span class="subj-m-need ${needCls}">${needText}</span>
+    `;
   });
-}
-
-function renderPreviewControls(){
-  injectStyles();
-  const isSup=currentUid===SUPERVISOR;
-  const active=isSup&&sessionStorage.getItem(PREVIEW_KEY)==='1';
-
-  let bar=document.getElementById('ian-preview-bar');
-  if(active){
-    if(!bar){
-      bar=document.createElement('div');
-      bar.id='ian-preview-bar';
-      bar.innerHTML=`<span>👁️ Pré-visualização da conta do Ian (apenas leitura)</span><a href="./index.html">Início (Ian)</a><a href="./notas.html">As minhas notas (Ian)</a><button type="button" id="exit-preview-ian">✕ Sair da vista do Ian</button>`;
-      document.body.prepend(bar);
-      bar.querySelector('#exit-preview-ian').onclick=()=>{
-        sessionStorage.removeItem(PREVIEW_KEY);
-        renderPreviewControls();
-      };
-    }
-  }else if(bar){
-    bar.remove();
-  }
-
-  let btn=document.getElementById('btn-preview-ian');
-  if(isSup&&!active){
-    const anchor=document.getElementById('sair')||document.querySelector('.topbar');
-    if(anchor&&!btn){
-      btn=document.createElement('button');
-      btn.id='btn-preview-ian';
-      btn.type='button';
-      btn.textContent='👁️ Ver como Ian';
-      btn.onclick=()=>{
-        sessionStorage.setItem(PREVIEW_KEY,'1');
-        renderPreviewControls();
-      };
-      if(anchor.id==='sair')anchor.parentElement.insertBefore(btn,anchor);
-      else anchor.append(btn);
-    }
-  }else if(btn){
-    btn.remove();
-  }
 }
 
 function renderAll(){
   renderNotasFinals();
   renderHomeFinals();
-  renderPreviewControls();
 }
 
 function schedule(){
@@ -270,8 +271,7 @@ if(target)obs.observe(target,{childList:true,subtree:true});
 
 onAuthStateChanged(auth,user=>{
   unsub?.();unsub=null;
-  currentUid=user?user.uid:null;
-  if(!user){renderPreviewControls();return;}
+  if(!user)return;
   unsub=onSnapshot(doc(db,'users',SUPERVISOR,'progresso','portal'),snap=>{
     if(snap.exists()){
       const raw=snap.data();
@@ -280,9 +280,11 @@ onAuthStateChanged(auth,user=>{
       const pg=state.parentGrades||{};
       finalsMap=pg.finals&&typeof pg.finals==='object'?pg.finals:{};
       goalsMap=pg.goals&&typeof pg.goals==='object'?pg.goals:{};
+      entriesList=Array.isArray(pg.entries)?pg.entries:[];
     }else{
       finalsMap={};
       goalsMap={};
+      entriesList=[];
     }
     schedule();
   });
