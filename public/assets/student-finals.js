@@ -140,8 +140,9 @@ function renderNotasFinals(){
   if(!host)return;
   const subs=subjectList();
   host.querySelectorAll('.ac-grade-card').forEach(card=>{
-    const title=(card.querySelector('h3')?.textContent||'').trim();
-    const sub=subs.find(s=>s.name===title);
+    const h3=card.querySelector('h3');
+    const title=(h3?.querySelector('span')?.textContent||h3?.textContent||'').trim();
+    const sub=subs.find(s=>title===s.name||title.startsWith(s.name));
     if(!sub)return;
     const boxes=card.querySelectorAll('.ac-grade-period');
     boxes.forEach((box,idx)=>{
@@ -174,7 +175,7 @@ function renderNotasFinals(){
         const label=diff>=0?`✓ ${sign}${diff.toFixed(1)} vs prev.`:`${diff.toFixed(1)} vs prev.`;
         diffHtml=`<div style="font-size:.72rem;font-weight:600;margin-top:2px;opacity:.92;">${label}</div>`;
       }
-      el.innerHTML=`<div style="font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;opacity:.8;">FINAL</div><div style="font-size:1.05rem;font-weight:800;line-height:1.15;">${fmtNum(fVal)}</div>${diffHtml}`;
+      el.innerHTML=`<div style="font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;opacity:.8;">NOTA FINAL</div><div style="font-size:1.1rem;font-weight:800;line-height:1.15;">${fmtNum(fVal)}</div>${diffHtml}`;
     });
   });
 }
@@ -202,7 +203,6 @@ function renderHomeFinals(){
     const lastTest=pEntries.length&&Number.isFinite(Number(pEntries[0].score))?Number(pEntries[0].score):null;
     const stats=weightedStats(pEntries);
 
-    // Fallback reference: previous period final if current period has no tests yet
     const prevFinalRaw=curP==='2.º Período'?finalsMap[sub.id+'|1.º Período']:curP==='3.º Período'?finalsMap[sub.id+'|2.º Período']:null;
     const prevFinal=prevFinalRaw!==undefined&&prevFinalRaw!==null&&Number.isFinite(Number(prevFinalRaw))?Number(prevFinalRaw):null;
 

@@ -40,8 +40,6 @@ async function _start(){
 
   if(realSupervisor){
     if(simIan){
-      bar.style.background="#1e3a8a";
-      bar.style.color="#fff";
       button("Sair da simulação do Ian",()=>{
         sessionStorage.removeItem(SIM_KEY);
         localStorage.removeItem("ian-study-portal-v1:sim-ian");
